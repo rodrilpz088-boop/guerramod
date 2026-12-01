@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "item": "minecraft:iron_door"
+  },
+  {
+   "item": "minecraft:red_dye"
+  },
+  {
+   "item": "minecraft:clay_ball"
+  }
+ ],
+ "result": {
+  "item": "guerramod:puerta_cortafuegos",
+  "count": 1
+ }
+}

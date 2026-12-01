@@ -200,6 +200,10 @@
   "guerramod:radar_trafico",
   "guerramod:espejo_trafico",
   "guerramod:reductor_velocidad",
+  "guerramod:puerta_cortafuegos",
+  "guerramod:senal_extintor",
+  "guerramod:senal_salida",
+  "guerramod:senal_punto_encuentro",
   "guerramod:boca_incendio",
   "guerramod:bie",
   "guerramod:extintor_pared",
@@ -225,6 +229,7 @@
   "guerramod:cartel_feliz_navidad",
   "guerramod:bola_navidad_roja",
   "guerramod:bola_navidad_dorada",
+  "guerramod:azulejo_metro_biselado",
   "guerramod:azulejo_metro_azul",
   "guerramod:azulejo_metro_rojo",
   "guerramod:azulejo_metro_verde",
@@ -268,7 +273,6 @@
   "guerramod:cartel_linea_10",
   "guerramod:cartel_linea_11",
   "guerramod:cartel_linea_12",
-  "guerramod:azulejo_metro_biselado",
   "guerramod:ladrillo_hielo",
   "guerramod:nieve_pisada",
   "guerramod:canon_nieve",
@@ -279,6 +283,14 @@
   "guerramod:coche_patrulla",
   "guerramod:furgon_geo",
   "guerramod:termostato",
-  "guerramod:termometro_exterior"
+  "guerramod:termometro_exterior",
+  "guerramod:pulsador_alarma",
+  "guerramod:ladrillo_refractario",
+  "guerramod:panel_ignifugo",
+  "guerramod:lana_roca",
+  "guerramod:madera_ignifugada",
+  "guerramod:cristal_ignifugo",
+  "guerramod:camion_bomberos",
+  "guerramod:aspersor_perimetral"
  ]
 }

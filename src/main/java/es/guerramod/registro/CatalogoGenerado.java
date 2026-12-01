@@ -263,5 +263,10 @@ public final class CatalogoGenerado {
         ModBloques.regAlto("munieco_nieve", Categoria.NAVIDAD, () -> new MuebleAltoBlock(Fabrica.mueble("tela"), new double[][]{{1, 0, 1, 15, 13, 15}, {3, 13, 3, 13, 16, 13}, {2, 13, 2, 14, 14.5, 14}}, new double[][]{{3, 0, 3, 13, 7, 13}, {2, 7, 2, 14, 8, 14}, {4, 8, 4, 12, 14, 12}}, 0));
         ModBloques.reg("corona_navidad", Categoria.NAVIDAD, () -> new MuebleBlock(Fabrica.mueble("tela"), new double[][]{{1, 1, 15.5, 15, 15, 16}}, -1, 0, MuebleBlock.Accion.NINGUNA));
         ModBloques.regAlto("arbol_navidad", Categoria.NAVIDAD, () -> new MuebleAltoBlock(Fabrica.mueble("hojas"), new double[][]{{6, 0, 6, 10, 3, 10}, {1, 3, 1, 15, 9, 15}, {2.5, 9, 2.5, 13.5, 15, 13.5}, {4, 15, 4, 12, 16, 12}}, new double[][]{{4, 0, 4, 12, 5, 12}, {5.5, 5, 5.5, 10.5, 10, 10.5}, {7, 10, 7, 9, 13, 9}}, 0));
+        ModBloques.regAlto("puerta_cortafuegos", Categoria.INCENDIOS, () -> new DoorBlock(Fabrica.mueble("metal"), BlockSetType.OAK));
+        ModBloques.reg("senal_extintor", Categoria.INCENDIOS, () -> new MuebleBlock(Fabrica.mueble("plastico"), new double[][]{{3, 3, 15.5, 13, 13, 16}}, -1, 0, MuebleBlock.Accion.NINGUNA));
+        ModBloques.reg("senal_salida", Categoria.INCENDIOS, () -> new MuebleBlock(Fabrica.luzFija(Fabrica.mueble("plastico"), 9), new double[][]{{2, 5, 15, 14, 11, 16}}, -1, 0, MuebleBlock.Accion.NINGUNA));
+        ModBloques.reg("senal_punto_encuentro", Categoria.INCENDIOS, () -> new MuebleBlock(Fabrica.mueble("metal"), new double[][]{{7.5, 0, 7.5, 8.5, 10, 8.5}, {3, 10, 7.5, 13, 16, 8.5}}, -1, 0, MuebleBlock.Accion.NINGUNA));
+        ModBloques.reg("senal_riesgo_incendio", Categoria.INCENDIOS, () -> new MuebleBlock(Fabrica.mueble("madera"), new double[][]{{7, 0, 7, 9, 10, 9}, {2, 9, 7.5, 14, 16, 8.5}}, -1, 0, MuebleBlock.Accion.NINGUNA));
     }
 }

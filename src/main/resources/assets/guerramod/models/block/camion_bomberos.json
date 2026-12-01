@@ -1,0 +1,303 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "lado": "guerramod:block/camion_bomberos_lado",
+  "frente": "guerramod:block/camion_bomberos_frente",
+  "trasera": "guerramod:block/camion_bomberos_trasera",
+  "techo": "guerramod:block/camion_bomberos_techo",
+  "escalera": "guerramod:block/camion_bomberos_escalera",
+  "bajos": "guerramod:block/metro_bajos",
+  "rueda": "guerramod:block/mat_metal_negro",
+  "luz": "guerramod:block/barra_luces_off",
+  "particle": "guerramod:block/camion_bomberos_lado"
+ },
+ "elements": [
+  {
+   "from": [
+    -4,
+    3,
+    -14
+   ],
+   "to": [
+    20,
+    22,
+    30
+   ],
+   "faces": {
+    "east": {
+     "texture": "#lado"
+    },
+    "west": {
+     "texture": "#lado"
+    },
+    "north": {
+     "texture": "#frente"
+    },
+    "south": {
+     "texture": "#trasera"
+    },
+    "up": {
+     "texture": "#techo"
+    },
+    "down": {
+     "texture": "#bajos"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    22,
+    -6
+   ],
+   "to": [
+    16,
+    23.5,
+    30
+   ],
+   "faces": {
+    "up": {
+     "texture": "#escalera"
+    },
+    "down": {
+     "texture": "#escalera"
+    },
+    "north": {
+     "texture": "#bajos"
+    },
+    "south": {
+     "texture": "#bajos"
+    },
+    "east": {
+     "texture": "#bajos"
+    },
+    "west": {
+     "texture": "#bajos"
+    }
+   }
+  },
+  {
+   "from": [
+    1,
+    22,
+    -13
+   ],
+   "to": [
+    15,
+    24,
+    -10
+   ],
+   "shade": false,
+   "faces": {
+    "north": {
+     "texture": "#luz"
+    },
+    "south": {
+     "texture": "#luz"
+    },
+    "east": {
+     "texture": "#luz"
+    },
+    "west": {
+     "texture": "#luz"
+    },
+    "up": {
+     "texture": "#luz"
+    }
+   }
+  },
+  {
+   "from": [
+    -4.5,
+    0,
+    -10
+   ],
+   "to": [
+    -0.5,
+    6,
+    -4
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rueda"
+    },
+    "south": {
+     "texture": "#rueda"
+    },
+    "east": {
+     "texture": "#rueda"
+    },
+    "west": {
+     "texture": "#rueda"
+    },
+    "up": {
+     "texture": "#rueda"
+    },
+    "down": {
+     "texture": "#rueda"
+    }
+   }
+  },
+  {
+   "from": [
+    16.5,
+    0,
+    -10
+   ],
+   "to": [
+    20.5,
+    6,
+    -4
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rueda"
+    },
+    "south": {
+     "texture": "#rueda"
+    },
+    "east": {
+     "texture": "#rueda"
+    },
+    "west": {
+     "texture": "#rueda"
+    },
+    "up": {
+     "texture": "#rueda"
+    },
+    "down": {
+     "texture": "#rueda"
+    }
+   }
+  },
+  {
+   "from": [
+    -4.5,
+    0,
+    16
+   ],
+   "to": [
+    -0.5,
+    6,
+    22
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rueda"
+    },
+    "south": {
+     "texture": "#rueda"
+    },
+    "east": {
+     "texture": "#rueda"
+    },
+    "west": {
+     "texture": "#rueda"
+    },
+    "up": {
+     "texture": "#rueda"
+    },
+    "down": {
+     "texture": "#rueda"
+    }
+   }
+  },
+  {
+   "from": [
+    16.5,
+    0,
+    16
+   ],
+   "to": [
+    20.5,
+    6,
+    22
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rueda"
+    },
+    "south": {
+     "texture": "#rueda"
+    },
+    "east": {
+     "texture": "#rueda"
+    },
+    "west": {
+     "texture": "#rueda"
+    },
+    "up": {
+     "texture": "#rueda"
+    },
+    "down": {
+     "texture": "#rueda"
+    }
+   }
+  },
+  {
+   "from": [
+    -4.5,
+    0,
+    23
+   ],
+   "to": [
+    -0.5,
+    6,
+    29
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rueda"
+    },
+    "south": {
+     "texture": "#rueda"
+    },
+    "east": {
+     "texture": "#rueda"
+    },
+    "west": {
+     "texture": "#rueda"
+    },
+    "up": {
+     "texture": "#rueda"
+    },
+    "down": {
+     "texture": "#rueda"
+    }
+   }
+  },
+  {
+   "from": [
+    16.5,
+    0,
+    23
+   ],
+   "to": [
+    20.5,
+    6,
+    29
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rueda"
+    },
+    "south": {
+     "texture": "#rueda"
+    },
+    "east": {
+     "texture": "#rueda"
+    },
+    "west": {
+     "texture": "#rueda"
+    },
+    "up": {
+     "texture": "#rueda"
+    },
+    "down": {
+     "texture": "#rueda"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "HH",
+  "HH"
+ ],
+ "key": {
+  "H": {
+   "item": "guerramod:huevo_bombero"
+  }
+ },
+ "result": {
+  "item": "guerramod:huevo_dotacion_bomberos",
+  "count": 1
+ }
+}

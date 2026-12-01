@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "I I",
+  "RBR",
+  "III"
+ ],
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "R": {
+   "item": "minecraft:red_dye"
+  },
+  "B": {
+   "item": "minecraft:bone_meal"
+  }
+ },
+ "result": {
+  "item": "guerramod:bidon_retardante",
+  "count": 2
+ }
+}

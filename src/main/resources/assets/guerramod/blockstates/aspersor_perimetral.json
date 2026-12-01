@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "powered=false": {
+   "model": "guerramod:block/aspersor_perimetral_off"
+  },
+  "powered=true": {
+   "model": "guerramod:block/aspersor_perimetral_on"
+  }
+ }
+}

@@ -366,4 +366,51 @@ for y in range(4, N, 9):
             a[yy, x, :3] = (236, 200, 90)
 guardar(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA"), TB, "arbol_navidad_ramas")
 
+# =========================================================================== INCENDIOS (señales y puerta cortafuegos)
+for parte in ("abajo", "arriba"):
+    im = cepillado((150, 30, 30), 5, vertical=True, sem=91 if parte == "abajo" else 92)
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, 31, 31), outline=(90, 16, 16, 255), width=2)
+    if parte == "arriba":
+        d.rectangle((9, 6, 22, 20), fill=(200, 214, 220, 255), outline=(60, 60, 60, 255))
+        d.line((9, 13, 22, 13), fill=(120, 120, 120, 255))
+    else:
+        d.rectangle((3, 12, 28, 15), fill=(200, 200, 200, 255))
+        d.rectangle((6, 20, 25, 27), fill=(250, 250, 250, 255))
+        texto(d, (16, 23.5), "EI-60", 6, (150, 30, 30, 255))
+    guardar(im, TB, "puerta_cortafuegos_" + parte)
+ic = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+d = ImageDraw.Draw(ic)
+d.rectangle((3, 0, 12, 15), fill=(160, 32, 32, 255), outline=(90, 16, 16, 255))
+d.rectangle((5, 2, 10, 6), fill=(200, 214, 220, 255))
+d.rectangle((4, 9, 11, 9), fill=(210, 210, 210, 255))
+guardar(ic, TI, "puerta_cortafuegos")
+
+
+def senal(nombre, fondo, dibujar):
+    im = Image.new("RGBA", (64, 64), fondo + (255,))
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, 63, 63), outline=(255, 255, 255, 255), width=3)
+    dibujar(d)
+    guardar(im.resize((32, 32), Image.LANCZOS), TB, nombre)
+
+
+senal("senal_extintor", (200, 20, 30), lambda d: (d.rounded_rectangle((24, 14, 38, 52), 5, fill=(255, 255, 255, 255)),
+                                                   d.rectangle((28, 8, 34, 14), fill=(255, 255, 255, 255)),
+                                                   d.line((34, 10, 46, 18), fill=(255, 255, 255, 255), width=3)))
+senal("senal_salida", (0, 150, 70), lambda d: (texto(d, (32, 16), "SALIDA", 13, (255, 255, 255, 255)),
+                                               d.polygon([(14, 34), (40, 34), (40, 28), (52, 40), (40, 52), (40, 46), (14, 46)], fill=(255, 255, 255, 255))))
+senal("senal_punto_encuentro", (0, 150, 70), lambda d: ([d.ellipse((x - 4, 22, x + 4, 30), fill=(255, 255, 255, 255)) for x in (20, 32, 44)],
+                                                         [d.rectangle((x - 4, 32, x + 4, 46), fill=(255, 255, 255, 255)) for x in (20, 32, 44)],
+                                                         texto(d, (32, 55), "PUNTO DE ENCUENTRO", 5, (255, 255, 255, 255))))
+
+
+def riesgo(d):
+    d.polygon([(32, 6), (60, 56), (4, 56)], fill=(255, 210, 0, 255), outline=(20, 20, 20, 255))
+    d.polygon([(32, 22), (40, 40), (36, 38), (34, 48), (28, 38), (24, 42), (26, 30)], fill=(220, 60, 20, 255))
+    texto(d, (32, 51), "PELIGRO", 7, (20, 20, 20, 255))
+
+
+senal("senal_riesgo_incendio", (30, 110, 40), riesgo)
+
 print("v7_texturas: texturas del catálogo 1.0.0 listas")

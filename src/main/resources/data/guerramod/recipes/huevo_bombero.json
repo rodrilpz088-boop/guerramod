@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  " R ",
+  "RER",
+  " B "
+ ],
+ "key": {
+  "R": {
+   "item": "minecraft:red_dye"
+  },
+  "E": {
+   "item": "minecraft:egg"
+  },
+  "B": {
+   "item": "minecraft:water_bucket"
+  }
+ },
+ "result": {
+  "item": "guerramod:huevo_bombero",
+  "count": 1
+ }
+}

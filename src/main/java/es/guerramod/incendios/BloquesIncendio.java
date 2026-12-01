@@ -82,7 +82,7 @@ public final class BloquesIncendio {
 
     public static final RegistryObject<Block> RETARDANTE = sinItem("retardante", () -> new RetardanteBlock(p().mapColor(MapColor.COLOR_RED)
             .replaceable().noCollission().noOcclusion().strength(0.1f).sound(SoundType.SLIME_BLOCK).pushReaction(PushReaction.DESTROY).noLootTable()));
-    public static final RegistryObject<Block> ROCIADOR = ModBloques.reg("rociador", C, () -> new RociadorBlock(p().mapColor(MapColor.METAL)
+    public static final RegistryObject<Block> ASPERSOR = ModBloques.reg("aspersor_perimetral", C, () -> new AspersorBlock(p().mapColor(MapColor.METAL)
             .strength(1.5f).sound(SoundType.METAL).noOcclusion()));
     public static final RegistryObject<Block> PULSADOR_ALARMA = ModBloques.reg("pulsador_alarma", C, () -> new PulsadorAlarmaBlock(
             p().mapColor(MapColor.COLOR_RED).strength(1.0f).sound(SoundType.STONE).noOcclusion().lightLevel(s -> 3)));

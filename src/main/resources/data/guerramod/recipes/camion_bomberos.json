@@ -1,0 +1,30 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  " L ",
+  "RWR",
+  "IBI"
+ ],
+ "key": {
+  "L": {
+   "item": "guerramod:luz_emergencia"
+  },
+  "R": {
+   "item": "minecraft:red_concrete"
+  },
+  "W": {
+   "item": "minecraft:water_bucket"
+  },
+  "I": {
+   "item": "minecraft:iron_block"
+  },
+  "B": {
+   "item": "minecraft:ladder"
+  }
+ },
+ "result": {
+  "item": "guerramod:camion_bomberos",
+  "count": 1
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "item": "minecraft:yellow_dye"
+  },
+  {
+   "item": "minecraft:oak_sign"
+  },
+  {
+   "item": "minecraft:flint_and_steel"
+  }
+ ],
+ "result": {
+  "item": "guerramod:senal_riesgo_incendio",
+  "count": 1
+ }
+}

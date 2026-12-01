@@ -376,6 +376,24 @@ lluvia. Andar por nieve profunda cuesta.
 * **Cañón de nieve** (clic derecho para encenderlo): con menos de 2 °C fabrica nieve delante de él.
 * Ladrillos de hielo para iglús y nieve pisada (no se derrite).
 
+### Incendios: bomberos, medios aéreos y retardante (pestaña "Incendios")
+* **Huevo de bombero** y **huevo de dotación** (4 bomberos): aparecen aldeanos bomberos con su DNI. Cada uno vigila
+  unos 28 bloques a su alrededor, corre al fuego más cercano sin huir (traje ignífugo) y lo apaga con la manguera, foco a
+  foco. Los aldeanos a los que des el oficio de bombero con la tablet hacen lo mismo.
+* **Teléfono 112: helicóptero**: un helicóptero con helibalde llega, se queda encima del fuego y hace 3 descargas de agua
+  sobre los focos más cercanos.
+* **Teléfono 112: avión de retardante**: un avión suelta una franja larga de **retardante rojo**. Apaga lo que pilla y el
+  terreno pintado de rojo **no arde**: sirve para cortar el avance del fuego. La lluvia lo va lavando.
+* **Manguera de retardante** (mantén clic derecho, 14 m): pinta de rojo el suelo y la vegetación. Gasta **bidones de
+  retardante** del inventario.
+* **Manta ignífuga**: ahoga un fuego pequeño o apaga a quien arde (también a ti).
+* **Aspersor perimetral**: si hay fuego a menos de 14 bloques se levanta y riega 10 bloques a la redonda (protege casas
+  en el monte). **Pulsador de alarma**: sirena 15 segundos y aviso a todos los de cerca.
+* **Materiales ignífugos** (el fuego no los prende): ladrillo refractario, placa de yeso RF, lana de roca, madera
+  ignifugada, cristal ignífugo armado y **puerta cortafuegos EI-60**.
+* Señales de extintor, de salida de emergencia (luminosa), de punto de encuentro y de peligro de incendio forestal, y
+  **camión de bomberos** (3 de largo; clic derecho: luces y sirena).
+
 ### Ventiscas (desastre natural)
 Tormentas de nieve muy frecuentes en invierno y en Navidad (también en otoño y primavera, y en verano en las zonas frías).
 Duran de 6 a 36 horas del juego: la temperatura se desploma de 12 a 30 °C de golpe, el viento sopla a 60–110 km/h, nieva

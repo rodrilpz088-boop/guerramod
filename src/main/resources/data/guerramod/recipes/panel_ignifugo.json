@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "PDP",
+  "PDP"
+ ],
+ "key": {
+  "P": {
+   "item": "minecraft:paper"
+  },
+  "D": {
+   "item": "minecraft:bone_meal"
+  }
+ },
+ "result": {
+  "item": "guerramod:panel_ignifugo",
+  "count": 6
+ }
+}

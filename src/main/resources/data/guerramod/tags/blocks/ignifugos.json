@@ -1,0 +1,18 @@
+{
+ "replace": false,
+ "values": [
+  "guerramod:ladrillo_refractario",
+  "guerramod:panel_ignifugo",
+  "guerramod:lana_roca",
+  "guerramod:madera_ignifugada",
+  "guerramod:cristal_ignifugo",
+  "guerramod:puerta_cortafuegos",
+  "minecraft:bricks",
+  "minecraft:stone",
+  "minecraft:cobblestone",
+  "minecraft:stone_bricks",
+  "minecraft:deepslate_bricks",
+  "minecraft:iron_door",
+  "minecraft:glass"
+ ]
+}

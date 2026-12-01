@@ -762,6 +762,19 @@ E("arbol_navidad", "Árbol de Navidad de casa", "NAVIDAD", "alto", "hojas",
        B(7, 26, 7, 9, 29, 9, "mat_luz_calida")],
   receta=[mc("spruce_sapling"), mc("glowstone_dust"), mc("red_dye"), mc("yellow_dye")])
 
+# ------------------------------------------------------------------ INCENDIOS (más material)
+E("puerta_cortafuegos", "Puerta cortafuegos EI-60", "INCENDIOS", "puerta", "metal", receta=[mc("iron_door"), mc("red_dye"), mc("clay_ball")])
+E("senal_extintor", "Señal de extintor", "INCENDIOS", "mueble", "plastico",
+  geo=[B(3, 3, 15.5, 13, 13, 16, "mat_plastico_blanco", {"north": "senal_extintor"})], receta=[mc("paper"), mc("red_dye"), mc("white_dye"), mc("stick")], cantidad=4)
+E("senal_salida", "Señal luminosa de salida de emergencia", "INCENDIOS", "luz_fija", "plastico", luz=9,
+  geo=[B(2, 5, 15, 14, 11, 16, "mat_plastico_blanco", {"north": "senal_salida"})], receta=[mc("glowstone_dust"), mc("green_dye"), mc("paper"), mc("white_dye")], cantidad=2)
+E("senal_punto_encuentro", "Señal de punto de encuentro", "INCENDIOS", "mueble", "metal",
+  geo=[B(7.5, 0, 7.5, 8.5, 10, 8.5, "mat_inox"), B(3, 10, 7.5, 13, 16, 8.5, "mat_inox", {"north": "senal_punto_encuentro", "south": "senal_punto_encuentro"})],
+  receta=[mc("green_dye"), mc("white_dye"), mc("iron_ingot"), mc("stick")])
+E("senal_riesgo_incendio", "Señal de peligro de incendio forestal", "INCENDIOS", "mueble", "madera",
+  geo=[B(7, 0, 7, 9, 10, 9, "mat_roble"), B(2, 9, 7.5, 14, 16, 8.5, "mat_roble", {"north": "senal_riesgo_incendio", "south": "senal_riesgo_incendio"})],
+  receta=[mc("yellow_dye"), mc("oak_sign"), mc("flint_and_steel")])
+
 # ===================================================================== generación de recursos
 
 java = []

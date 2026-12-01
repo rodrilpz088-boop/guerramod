@@ -54,4 +54,11 @@ public final class ModEntidades {
     public static final RegistryObject<EntityType<es.guerramod.invierno.TrineoEntity>> TRINEO = ENTIDADES.register("trineo",
             () -> EntityType.Builder.<es.guerramod.invierno.TrineoEntity>of(es.guerramod.invierno.TrineoEntity::new, MobCategory.MISC)
                     .sized(1.375f, 0.5625f).clientTrackingRange(10).build("trineo"));
+
+    public static final RegistryObject<EntityType<es.guerramod.incendios.HelicopteroEntity>> HELICOPTERO = ENTIDADES.register("helicoptero_extincion",
+            () -> EntityType.Builder.<es.guerramod.incendios.HelicopteroEntity>of(es.guerramod.incendios.HelicopteroEntity::new, MobCategory.MISC)
+                    .sized(3.0f, 2.5f).clientTrackingRange(16).updateInterval(1).build("helicoptero_extincion"));
+    public static final RegistryObject<EntityType<es.guerramod.incendios.AvionRetardanteEntity>> AVION_RETARDANTE = ENTIDADES.register("avion_retardante",
+            () -> EntityType.Builder.<es.guerramod.incendios.AvionRetardanteEntity>of(es.guerramod.incendios.AvionRetardanteEntity::new, MobCategory.MISC)
+                    .sized(5.0f, 2.0f).clientTrackingRange(16).updateInterval(1).build("avion_retardante"));
 }

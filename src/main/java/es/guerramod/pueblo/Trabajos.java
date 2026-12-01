@@ -120,7 +120,6 @@ public final class Trabajos {
                     calles(l, p, c);
                     farolas(l, p, c);
                 }
-                bomberos(l, p, c);
                 if (t % 20 == 0) planear(l, ps, p, c);
                 if (t % 200 == 0) representante(l, p, c);
             } catch (Exception ex) {
@@ -627,7 +626,7 @@ public final class Trabajos {
             case AGRICULTOR -> new ItemStack(Items.IRON_HOE);
             case CAMINERO -> new ItemStack(Items.IRON_PICKAXE);
             case FAROLERO -> new ItemStack(Items.LANTERN);
-            case BOMBERO -> new ItemStack(Items.WATER_BUCKET);
+            case BOMBERO -> new ItemStack(es.guerramod.incendios.BloquesIncendio.MANGUERA.get());
             case REPRESENTANTE -> new ItemStack(Items.WRITABLE_BOOK);
             default -> ItemStack.EMPTY;
         };

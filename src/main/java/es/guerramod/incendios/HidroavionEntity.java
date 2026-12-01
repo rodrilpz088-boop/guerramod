@@ -43,7 +43,11 @@ public class HidroavionEntity extends AeronaveBase {
     }
 
     public HidroavionEntity(Level level, Vec3 inicio, BlockPos objetivo, double altura, Player quien) {
-        this(ModEntidades.HIDROAVION.get(), level);
+        this(ModEntidades.HIDROAVION.get(), level, inicio, objetivo, altura, quien);
+    }
+
+    protected HidroavionEntity(EntityType<? extends HidroavionEntity> tipo, Level level, Vec3 inicio, BlockPos objetivo, double altura, Player quien) {
+        this(tipo, level);
         setPos(inicio.x, inicio.y, inicio.z);
         this.objetivo = objetivo;
         this.altura = altura;
@@ -102,8 +106,8 @@ public class HidroavionEntity extends AeronaveBase {
             dm = rumbo.scale(VEL).add(0, Mth.clamp((altura - getY()) * 0.1, -0.3, 0.3), 0);
         } else if (fase == 1) {
             dm = rumbo.scale(VEL);
-            soltarAgua();
-            if (contador > 34) {
+            soltar();
+            if (contador > duracionDescarga()) {
                 fase = 2;
                 contador = 0;
             }
@@ -114,6 +118,14 @@ public class HidroavionEntity extends AeronaveBase {
         setDeltaMovement(dm);
         setPos(getX() + dm.x, getY() + dm.y, getZ() + dm.z);
         orientar(dm);
+    }
+
+    protected int duracionDescarga() {
+        return 34;
+    }
+
+    protected int getContador() {
+        return contador;
     }
 
     @Override
@@ -140,7 +152,8 @@ public class HidroavionEntity extends AeronaveBase {
         t.putDouble("rz", rumbo.z);
     }
 
-    private void soltarAgua() {
+    /** Lo que suelta en cada tick de la pasada (agua; el avión de retardante lo cambia). */
+    protected void soltar() {
         if (!(level() instanceof ServerLevel sl)) return;
         int x = (int) Math.floor(getX()), z = (int) Math.floor(getZ());
         int suelo = sl.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);

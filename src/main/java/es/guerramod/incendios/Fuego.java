@@ -109,7 +109,13 @@ public final class Fuego {
 
     /** Se puede quemar ahí ahora mismo (sin lluvia ni agua reciente). */
     public static boolean seco(ServerLevel level, BlockPos p) {
-        return !llueve(level, p) && !mojado(level, p) && !mojado(level, p.below());
+        return !llueve(level, p) && !mojado(level, p) && !mojado(level, p.below()) && !protegido(level, p);
+    }
+
+    /** Retardante rojo encima, debajo o en el mismo sitio: no arde. */
+    public static boolean protegido(Level level, BlockPos p) {
+        return level.getBlockState(p).getBlock() instanceof RetardanteBlock || level.getBlockState(p.above()).getBlock() instanceof RetardanteBlock
+                || level.getBlockState(p.below()).getBlock() instanceof RetardanteBlock;
     }
 
     // ================================================================== prender (sin probabilidad: ya decidido)
@@ -119,6 +125,8 @@ public final class Fuego {
         if (!level.isLoaded(pos)) return false;
         BlockState st = level.getBlockState(pos);
         if (st.getBlock() instanceof LlamaBlock || st.getBlock() instanceof TroncoArdiendoBlock) return false;
+        if (protegido(level, pos)) return false;
+        if (st.is(BloquesIncendio.IGNIFUGOS)) return false;
         if (st.is(BlockTags.LEAVES)) {
             level.setBlock(pos, BloquesIncendio.LLAMA.get().defaultBlockState().setValue(LlamaBlock.COPA, true)
                     .setValue(LlamaBlock.GRANDE, true), Block.UPDATE_ALL);

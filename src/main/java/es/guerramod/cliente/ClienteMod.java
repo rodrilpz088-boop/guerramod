@@ -63,12 +63,16 @@ public final class ClienteMod {
         e.registerEntityRenderer(ModEntidades.BOMBARDERO.get(), ctx -> new AvionRenderer<>(ctx, 2.2f, AvionRenderer.TEXTURA_BOMBARDERO));
         e.registerEntityRenderer(ModEntidades.METRO.get(), MetroRenderer::new);
         e.registerEntityRenderer(ModEntidades.TRINEO.get(), TrineoRenderer::new);
+        e.registerEntityRenderer(ModEntidades.HELICOPTERO.get(), HelicopteroRenderer::new);
+        e.registerEntityRenderer(ModEntidades.AVION_RETARDANTE.get(),
+                ctx -> new AvionRenderer<>(ctx, 2.8f, new net.minecraft.resources.ResourceLocation(es.guerramod.GuerraMod.MODID, "textures/entity/avion_retardante.png")));
     }
 
     @SubscribeEvent
     public static void capas(EntityRenderersEvent.RegisterLayerDefinitions e) {
         e.registerLayerDefinition(AvionModel.CAPA, AvionModel::crearCapa);
         e.registerLayerDefinition(MetroRenderer.CAPA, MetroRenderer::crearCapa);
+        e.registerLayerDefinition(HelicopteroModel.CAPA, HelicopteroModel::crearCapa);
     }
 
     @SubscribeEvent

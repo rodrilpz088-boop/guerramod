@@ -26,6 +26,10 @@ public final class BloquesIncendio {
 
     private static final Categoria C = Categoria.INCENDIOS;
 
+    /** Bloques ignífugos: el fuego no los prende nunca. */
+    public static final net.minecraft.tags.TagKey<Block> IGNIFUGOS = net.minecraft.tags.BlockTags.create(
+            new net.minecraft.resources.ResourceLocation(es.guerramod.GuerraMod.MODID, "ignifugos"));
+
     private static BlockBehaviour.Properties p() {
         return BlockBehaviour.Properties.of();
     }
@@ -62,6 +66,41 @@ public final class BloquesIncendio {
             () -> new ArmorItem(es.guerramod.items.MaterialArmadura.BOMBERO, ArmorItem.Type.LEGGINGS, new Item.Properties()));
     public static final RegistryObject<Item> BOTAS_BOMBERO = item("botas_bombero",
             () -> new ArmorItem(es.guerramod.items.MaterialArmadura.BOMBERO, ArmorItem.Type.BOOTS, new Item.Properties()));
+
+    // ------------------------------------------------------------------ medios aéreos, retardante y más material
+    public static final RegistryObject<Item> TELEFONO_HELICOPTERO = item("telefono_helicoptero",
+            () -> new TelefonoEmergenciasItem(new Item.Properties().stacksTo(4).rarity(Rarity.RARE), false));
+    public static final RegistryObject<Item> TELEFONO_RETARDANTE = item("telefono_retardante",
+            () -> new TelefonoEmergenciasItem(new Item.Properties().stacksTo(4).rarity(Rarity.EPIC), true));
+    public static final RegistryObject<Item> MANGUERA_RETARDANTE = item("manguera_retardante",
+            () -> new MangueraRetardanteItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> BIDON_RETARDANTE = item("bidon_retardante", () -> new Item(new Item.Properties().durability(120)));
+    public static final RegistryObject<Item> MANTA_IGNIFUGA = item("manta_ignifuga", () -> new MantaIgnifugaItem(new Item.Properties().durability(16)));
+    public static final RegistryObject<Item> HUEVO_BOMBERO = item("huevo_bombero", () -> new HuevoBomberoItem(new Item.Properties().stacksTo(16), 1));
+    public static final RegistryObject<Item> HUEVO_DOTACION = item("huevo_dotacion_bomberos",
+            () -> new HuevoBomberoItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON), 4));
+
+    public static final RegistryObject<Block> RETARDANTE = sinItem("retardante", () -> new RetardanteBlock(p().mapColor(MapColor.COLOR_RED)
+            .replaceable().noCollission().noOcclusion().strength(0.1f).sound(SoundType.SLIME_BLOCK).pushReaction(PushReaction.DESTROY).noLootTable()));
+    public static final RegistryObject<Block> ROCIADOR = ModBloques.reg("rociador", C, () -> new RociadorBlock(p().mapColor(MapColor.METAL)
+            .strength(1.5f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistryObject<Block> PULSADOR_ALARMA = ModBloques.reg("pulsador_alarma", C, () -> new PulsadorAlarmaBlock(
+            p().mapColor(MapColor.COLOR_RED).strength(1.0f).sound(SoundType.STONE).noOcclusion().lightLevel(s -> 3)));
+    public static final RegistryObject<Block> LADRILLO_REFRACTARIO = ModBloques.reg("ladrillo_refractario", C,
+            () -> new Block(p().mapColor(MapColor.TERRACOTTA_YELLOW).strength(2.5f, 9f).sound(SoundType.STONE).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> PANEL_IGNIFUGO = ModBloques.reg("panel_ignifugo", C,
+            () -> new Block(p().mapColor(MapColor.COLOR_PINK).strength(1.2f, 6f).sound(SoundType.STONE)));
+    public static final RegistryObject<Block> LANA_ROCA = ModBloques.reg("lana_roca", C,
+            () -> new Block(p().mapColor(MapColor.COLOR_YELLOW).strength(0.6f).sound(SoundType.WOOL)));
+    public static final RegistryObject<Block> MADERA_IGNIFUGADA = ModBloques.reg("madera_ignifugada", C,
+            () -> new Block(p().mapColor(MapColor.WOOD).strength(2.0f, 4f).sound(SoundType.WOOD)));
+    public static final RegistryObject<Block> CRISTAL_IGNIFUGO = ModBloques.reg("cristal_ignifugo", C,
+            () -> new net.minecraft.world.level.block.GlassBlock(p().mapColor(MapColor.NONE).strength(1.0f, 6f).sound(SoundType.GLASS).noOcclusion()
+                    .isValidSpawn((s, l, q, t) -> false).isRedstoneConductor((s, l, q) -> false).isSuffocating((s, l, q) -> false)
+                    .isViewBlocking((s, l, q) -> false)));
+    public static final RegistryObject<Block> CAMION_BOMBEROS = ModBloques.reg("camion_bomberos", C,
+            () -> new es.guerramod.policia.CochePatrullaBlock(p().mapColor(MapColor.COLOR_RED).strength(2.0f, 6f).sound(SoundType.METAL)
+                    .noOcclusion().lightLevel(s -> 6)));
 
     // ------------------------------------------------------------------ fuego
     public static final RegistryObject<Block> LLAMA = sinItem("llama", () -> new LlamaBlock(p().mapColor(MapColor.FIRE).replaceable()

@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valle Sereno · Lotes campestres</title>
+<meta name="claude:search" content="Sitio inmobiliario interactivo para vender lotes campestres en el Valle de Guadalupe. Muestra un plano aéreo satelital inclinado con los lotes coloreados por disponibilidad; al tocar un lote la cámara baja sobre él, abre su ficha con precio y medidas y un carrusel de fotos del terreno con minimapa. Incluye amenidades, galería, mapa satelital de la zona y contacto por WhatsApp. Parecido a un masterplan o tour virtual de fraccionamiento.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sereno, cálido, de agencia premium; la tierra habla, la interfaz susurra.
+   IDEA: un vuelo de dron sobre el fraccionamiento real: plano aéreo inclinado que baja a cada lote.
+   PICTURE: satélite real del Valle de Guadalupe en perspectiva, con los lotes trazados encima.
+   COLOUR and TYPE: luz dorada de atardecer, tarjetas blancas, píldora negra activa; Jost fino para el nombre, Inter para la interfaz.
+   LAYOUT: escenario a pantalla completa; barra superior, pestañas al centro, ficha flotante a la izquierda, minimapa abajo a la derecha. */
+:root{color-scheme:light dark;--ink:#16130f;--mute:#6f675c;--card:rgba(255,255,255,.94);--line:rgba(22,19,15,.12);
+--ok:#3d9a57;--hold:#e3a23a;--sold:#b3533f;--gold:#f0b35a;--bg:light-dark(#1b1610,#0f0c09)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:12px;padding:8px 14px;background:#f6f3ee;color:var(--ink);font-size:13px;border-bottom:1px solid var(--line);z-index:20}
+.top .crumb{display:flex;gap:8px;align-items:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
+.top .crumb b{font-weight:600}.top .crumb span{color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+.pill{text-decoration:none;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:999px;background:#fff;color:var(--ink);font-size:13px;font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--line);white-space:nowrap}
+.pill.dark{background:#141210;color:#fff;box-shadow:none}
+.pill.wa{background:#141210;color:#fff;box-shadow:none}.pill.wa svg{color:#25d366}
+.stage{position:relative;flex:1;overflow:hidden;perspective:1300px;perspective-origin:50% 40%;background:#b98a58}
+.sky{position:absolute;left:0;right:0;top:0;height:34%;z-index:2;pointer-events:none;background:url(img/valle.jpg) center 42%/cover;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent);transition:opacity .9s}
+.sky::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,170,90,.35),rgba(255,200,140,.15))}
+.world{position:absolute;left:0;top:0;transform-origin:0 0}
+.ov{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden}
+.world>img{position:absolute;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.world svg{position:absolute;left:0;top:0;overflow:visible}
+.lot{fill-opacity:.3;stroke:#fff;stroke-opacity:.85;stroke-width:2.2;cursor:pointer;transition:fill-opacity .2s,stroke-width .2s}
+.lot.ok{fill:var(--ok)}.lot.hold{fill:var(--hold)}.lot.sold{fill:var(--sold)}
+.lot:hover,.lot.hi{fill-opacity:.7;stroke-width:4}
+.lot.sel{fill-opacity:.08;stroke-width:3;stroke:#fff;stroke-opacity:1}
+.dim .lot:not(.ok){fill-opacity:.08;stroke-opacity:.3}
+.mk{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;transition:opacity .4s}
+.mk-b{position:absolute;bottom:6px;left:0;transform:translateX(-50%);white-space:nowrap;background:rgba(255,255,255,.95);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);display:flex;align-items:center;gap:6px;pointer-events:auto}
+.mk-b::after{content:"";position:absolute;left:50%;bottom:-6px;width:2px;height:6px;margin-left:-1px;background:#fff}
+.mk .dot{width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.mk.big .mk-b{background:#141210;color:#fff;font-size:13px;padding:7px 14px}.mk.big .mk-b::after{background:#141210}.mk.big .dot{background:var(--gold)}
+.hidden{opacity:0!important;pointer-events:none!important}
+.hud{position:absolute;z-index:10;display:flex;gap:8px;align-items:center}
+.hud.tl{left:14px;top:12px}.hud.tr{right:14px;top:12px}.hud.tc{left:50%;top:12px;transform:translateX(-50%)}
+.tabs{background:rgba(255,255,255,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:999px;padding:4px;gap:2px;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.tabs button{white-space:nowrap;height:34px;padding:0 15px;border-radius:999px;font-size:13px;font-weight:500;color:#3b342b}
+.tabs button[aria-selected=true]{background:#141210;color:#fff}
+.flag{width:18px;height:12px;border-radius:2px;background:linear-gradient(90deg,#0b6b3a 33%,#fff 33% 66%,#c8102e 66%)}
+.intro{position:absolute;left:clamp(16px,3vw,36px);bottom:clamp(18px,4vh,40px);z-index:6;color:#fff;transition:opacity .6s,transform .6s;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+.intro h1{font:200 clamp(38px,5.6vw,72px)/1.02 Jost,sans-serif;margin:0;letter-spacing:-.01em}
+.intro p{margin:6px 0 14px;font-size:15px;opacity:.92}
+.chips{display:flex;flex-wrap:wrap;gap:8px;text-shadow:none}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;background:rgba(255,255,255,.9);color:var(--ink)}
+.chip.g{background:var(--ok);color:#fff}
+.chip.btn{background:rgba(20,18,16,.78);color:#fff;font-weight:500}.chip.btn[aria-pressed=true]{background:#fff;color:var(--ink)}
+.legend{position:absolute;right:16px;bottom:18px;z-index:6;display:flex;gap:12px;background:rgba(255,255,255,.88);border-radius:999px;padding:8px 14px;font-size:12px;font-weight:500;transition:opacity .5s}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.tip{position:fixed;z-index:30;pointer-events:none;background:#141210;color:#fff;border-radius:12px;padding:9px 12px;font-size:12px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.3);transform:translate(-50%,calc(-100% - 14px));opacity:0;transition:opacity .15s}
+.tip b{font-size:14px}.tip .st{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11px}
+.st.ok{background:var(--ok);color:#fff}.st.hold{background:var(--hold);color:#241a08}.st.sold{background:var(--sold);color:#fff}
+/* lote */
+.card{position:absolute;z-index:12;left:14px;top:58px;bottom:14px;width:300px;background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.28);overflow:auto;padding:16px 16px 18px;transform:translateX(-120%);transition:transform .6s cubic-bezier(.3,.8,.2,1)}
+.card.on{transform:none}
+.card .bc{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mute)}.card .bc .x{margin-left:auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:18px;color:var(--ink)}
+.card h2{font:300 30px/1.1 Jost,sans-serif;margin:8px 0 2px}
+.price{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.price small{font-size:12px;font-weight:500;color:var(--mute);margin-left:4px}
+.lbl{font-size:11.5px;color:var(--mute);margin:14px 0 6px}
+.lots{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.lots button{height:30px;border-radius:8px;font-size:11px;font-weight:600;background:#f1ede6;display:flex;align-items:center;justify-content:center;gap:4px}
+.lots button i{width:6px;height:6px;border-radius:50%}
+.lots button[aria-current=true]{background:#141210;color:#fff}
+.lots button.sold{color:#a39a8e}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.stats div{font-size:11.5px;color:var(--mute)}.stats b{display:block;font-size:15px;color:var(--ink);font-weight:600;white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:5px}.tags span{font-size:11.5px;background:#f1ede6;border-radius:6px;padding:3px 8px}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0}
+.acts button{height:38px;border-radius:10px;background:#f1ede6;font-size:12px;font-weight:500}
+.acts button[aria-pressed=true]{background:#141210;color:#fff}
+.card p.d{font-size:13px;color:#4c453b;margin:0 0 14px}
+.cta{width:100%;height:46px;border-radius:999px;background:#141210;color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.cta svg{color:#25d366}
+.viewer{position:absolute;inset:0;z-index:8;background:#000;opacity:0;pointer-events:none;transition:opacity .9s}
+.viewer.on{opacity:1;pointer-events:auto}
+.slides{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.slides::-webkit-scrollbar{display:none}
+.slides figure{flex:0 0 100%;margin:0;scroll-snap-align:start;position:relative}
+.slides img{width:100%;height:100%;object-fit:cover;display:block}
+.slides figcaption{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(20,18,16,.7);color:#fff;font-size:12.5px;padding:6px 12px;border-radius:999px;white-space:nowrap}
+.nav{position:absolute;top:50%;z-index:3;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.9);display:grid;place-items:center;margin-top:-22px;font-size:20px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.nav.p{left:330px}.nav.n{right:18px}
+.mini{position:absolute;right:18px;bottom:18px;z-index:3;width:210px;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35);border:3px solid #fff}
+.mini .m{height:130px;position:relative;background:url(img/plano.jpg) no-repeat;overflow:hidden}
+.mini svg{position:absolute;left:0;top:0}
+.mini .t{font-size:11.5px;font-weight:600;padding:6px 8px;display:flex;justify-content:space-between}
+.mini .t span{color:var(--mute);font-weight:500}
+/* capas */
+.layer{position:absolute;inset:0;z-index:9;opacity:0;pointer-events:none;transition:opacity .6s}
+.layer.on{opacity:1;pointer-events:auto}
+.amen{visibility:hidden;position:absolute;left:0;right:0;bottom:0;z-index:7;display:flex;gap:12px;overflow-x:auto;padding:16px;scroll-snap-type:x mandatory;transform:translateY(110%);transition:transform .6s cubic-bezier(.3,.8,.2,1);scrollbar-width:none}
+.amen.on{transform:none;visibility:visible}
+.amen article{flex:0 0 250px;scroll-snap-align:start;background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25);cursor:pointer}
+.amen article img{width:100%;height:120px;object-fit:cover;display:block}
+.amen article div{padding:10px 12px 12px}.amen h3{margin:0;font-size:14px}.amen p{margin:2px 0 0;font-size:12.5px;color:var(--mute)}
+.gal{background:#12100d;overflow:auto;padding:64px clamp(14px,3vw,36px) 30px}
+.gal h2{font:200 40px/1.05 Jost,sans-serif;color:#fff;margin:6px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
+.grid button{position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;padding:0}
+.grid img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+.grid button:hover img{transform:scale(1.05)}
+.grid span{position:absolute;left:8px;bottom:8px;background:rgba(20,18,16,.72);color:#fff;font-size:12px;padding:4px 9px;border-radius:999px}
+.zona{background:#2a2017;overflow:hidden;perspective:1300px;perspective-origin:50% 40%}
+.zona .ttl{position:absolute;left:0;right:0;top:11%;text-align:center;color:#fff;font:200 clamp(44px,9vw,120px)/1 Jost,sans-serif;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 6px 40px rgba(0,0,0,.6);opacity:0;transition:opacity 1.2s;pointer-events:none}
+.zona .ttl.on{opacity:.92}
+.zinfo{position:absolute;left:16px;bottom:16px;z-index:4;background:var(--card);border-radius:16px;padding:14px 16px;max-width:330px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.zinfo h3{margin:0 0 6px;font-size:15px}.zinfo ul{margin:0;padding:0;list-style:none;font-size:13px}
+.zinfo li{display:flex;justify-content:space-between;gap:16px;padding:4px 0;border-top:1px solid var(--line)}.zinfo li b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.zinfo small{display:block;color:var(--mute);margin-top:6px;font-size:11.5px}
+.credit{position:absolute;right:10px;bottom:4px;z-index:11;font-size:10.5px;color:rgba(255,255,255,.8);text-shadow:0 1px 3px #000;text-decoration:underline;padding:4px}
+dialog{border:0;border-radius:18px;padding:22px;width:min(440px,calc(100vw - 24px));box-shadow:0 30px 80px rgba(0,0,0,.4);color:var(--ink);background:#fff}
+dialog::backdrop{background:rgba(10,8,6,.55)}
+dialog h2{font:300 28px/1.1 Jost,sans-serif;margin:0 0 4px}
+dialog label{display:block;font-size:12px;color:var(--mute);margin-top:12px}
+dialog input,dialog select,dialog textarea{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);padding:0 12px;font-size:16px;margin-top:4px;background:#faf8f5}
+dialog textarea{height:80px;padding:10px 12px}
+dialog .row{display:flex;gap:8px;margin-top:16px}
+dialog .row>*{flex:1}
+dialog .sec{height:46px;border-radius:999px;background:#f1ede6;font-weight:600}
+dialog p{font-size:13px;color:#4c453b}
+dialog ul{font-size:12.5px;padding-left:18px;color:#4c453b}
+dialog a{color:inherit}
+@media (max-width:760px){
+ .top .crumb span,.hud.tr .wa span,.top .pill span.l{display:none}
+ .hud.tc{top:56px}
+ .tabs button{padding:0 11px;font-size:12.5px}
+ .card{left:8px;right:8px;width:auto;top:auto;bottom:8px;max-height:48%;transform:translateY(120%)}
+ .nav.p{left:12px}.nav{top:30%}
+ .mini{width:140px;right:10px;bottom:auto;top:104px}.mini .m{height:86px}
+ .legend{display:none}
+ .slides figcaption{bottom:auto;top:110px}
+ .zinfo{right:12px;max-width:none}
+ .gal{padding-top:110px}
+}
+@media (prefers-reduced-motion:reduce){.card,.viewer,.layer,.amen{transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header class="top">
+  <div class="crumb"><b data-i="dev">← Desarrollos</b><span id="crumbTxt">Valle Sereno · Lotes campestres en Valle de Guadalupe</span></div>
+  <button class="pill dark" id="wantBtn"><span class="l" data-i="want">Quiero el mío</span><span aria-hidden="true">↗</span></button>
+ </header>
+ <main class="stage" id="stage">
+  <div class="world" id="world">
+   <img id="plan" src="img/plano.jpg" width="2517" height="1760" alt="Vista satelital del terreno del fraccionamiento">
+   <img id="detail" src="img/plano-detalle.jpg" alt="" style="left:600px;top:440px;width:1160px;height:1180px;-webkit-mask-image:radial-gradient(closest-side,#000 80%,transparent);mask-image:radial-gradient(closest-side,#000 80%,transparent)">
+   <svg id="svg" width="2517" height="1760" viewBox="0 0 2517 1760" aria-label="Plano de lotes"></svg>
+   </div>
+  <div class="ov" id="marks"></div>
+
+  <div class="sky" id="sky"></div>
+  <div class="hud tl"><button class="pill" id="backBtn" data-i="all">Ver todo</button></div>
+  <nav class="hud tc tabs" role="tablist" id="tabs">
+   <button role="tab" aria-selected="true" data-t="lotes" data-i="t1">Lotes</button>
+   <button role="tab" aria-selected="false" data-t="amen" data-i="t2">Amenidades</button>
+   <button role="tab" aria-selected="false" data-t="gal" data-i="t3">Galería</button>
+   <button role="tab" aria-selected="false" data-t="zona" data-i="t4">La zona</button>
+  </nav>
+  <div class="hud tr">
+   <button class="pill" id="langBtn" aria-label="Idioma"><i class="flag"></i><span id="langTxt">ES</span></button>
+   <a class="pill wa" id="waTop" href="#" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.1.1.6-.1 1.2Z"/></svg><span data-i="wa">Escríbenos por WhatsApp</span></a>
+  </div>
+
+  <div class="intro" id="intro">
+   <h1 id="brand">Valle Sereno</h1>
+   <p data-i="sub">Lotes campestres en Valle de Guadalupe, Baja California</p>
+   <div class="chips"><span class="chip" id="cTotal"></span><span class="chip g" id="cAvail"></span><button class="chip btn" id="availBtn" aria-pressed="false" data-i="seeAv">Ver disponibilidad</button></div>
+  </div>
+  <div class="legend" id="legend"><span><i style="background:var(--ok)"></i><span data-i="s_ok">Disponible</span></span><span><i style="background:var(--hold)"></i><span data-i="s_hold">Apartado</span></span><span><i style="background:var(--sold)"></i><span data-i="s_sold">Vendido</span></span></div>
+
+  <section class="viewer" id="viewer" aria-label="Fotos del lote">
+   <div class="slides" id="slides"></div>
+   <button class="nav p" id="prev" aria-label="Foto anterior">‹</button>
+   <button class="nav n" id="next" aria-label="Foto siguiente">›</button>
+   <div class="mini"><div class="m" id="miniMap"><svg id="miniSvg"></svg></div><div class="t"><b id="miniLot"></b><span data-i="onplan">En el plano</span></div></div>
+  </section>
+
+  <aside class="card" id="card" aria-live="polite"></aside>
+
+  <div class="amen" id="amen"></div>
+
+  <section class="layer gal" id="gal"><h2 data-i="galT">Galería</h2><div class="grid" id="grid"></div></section>
+
+  <section class="layer zona" id="zona">
+   <div class="world" id="zworld"><img src="img/zona.jpg" width="2600" height="2160" alt="Mapa satelital del Valle de Guadalupe"></div><div class="ov" id="zmarks"></div>
+   <div class="ttl" id="zttl">Valle Sereno</div>
+   <div class="zinfo"><h3 data-i="zT">A minutos de todo</h3><ul id="zlist"></ul><small data-i="zNote">Distancias en línea recta, calculadas sobre el mapa. Tiempos de manejo aproximados.</small></div>
+  </section>
+
+  <button class="credit" id="credBtn" data-i="cred">Demo con datos de ejemplo · Créditos de imágenes</button>
+ </main>
+</div>
+<div class="tip" id="tip"></div>
+
+<dialog id="lead">
+ <form id="leadForm" method="dialog">
+  <h2 data-i="want">Quiero el mío</h2>
+  <p data-i="leadP">Déjanos tus datos y arma tu mensaje de WhatsApp con el lote que te interesa.</p>
+  <label><span data-i="fName">Nombre</span><input id="fName" required autocomplete="name"></label>
+  <label><span data-i="fPhone">Teléfono</span><input id="fPhone" type="tel" required autocomplete="tel" inputmode="tel"></label>
+  <label><span data-i="fLot">Lote de interés</span><select id="fLot"></select></label>
+  <label><span data-i="fMsg">Mensaje</span><textarea id="fMsg"></textarea></label>
+  <div class="row"><button type="button" class="sec" id="leadClose" data-i="cancel">Cancelar</button><button class="cta" type="submit" data-i="prep">Preparar mensaje</button></div>
+  <div id="leadOut"></div>
+ </form>
+</dialog>
+<dialog id="cred">
+ <h2 data-i="credT">Créditos</h2>
+ <p data-i="credP">Desarrollo, precios y disponibilidad son de ejemplo. Las imágenes son reales:</p>
+ <ul>
+  <li>Imágenes satelitales del Valle de Guadalupe: Esri World Imagery (© Esri, Maxar, Earthstar Geographics).</li>
+  <li>Valle de Guadalupe (panorámica): Rick González, CC BY, Flickr.</li>
+  <li>Viñedo en Valle de Guadalupe: Hernán García Crespo, CC BY, Flickr.</li>
+  <li>Árbol al atardecer: jpockele, CC BY, Flickr.</li>
+  <li>Camino de tierra entre colinas: sagesolar, CC BY, Flickr.</li>
+  <li>Campo dorado y colinas: niiicedave, CC BY-SA, Flickr.</li>
+  <li>Acceso y calle arbolada entre viñedos: jimg944, CC BY, Flickr.</li>
+  <li>Senderos entre robles: donjd2, CC BY, Flickr.</li>
+ </ul>
+ <p>Fotos con ajuste de color cálido.</p>
+ <div class="row"><button class="cta" id="credClose" data-i="close">Cerrar</button></div>
+</dialog>
+
+<script>
+{
+const CFG={brand:'Valle Sereno',whatsapp:'',pricePerM2:40,currency:'USD'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lang='es';
+const T={es:{dev:'← Desarrollos',want:'Quiero el mío',all:'Ver todo',t1:'Lotes',t2:'Amenidades',t3:'Galería',t4:'La zona',wa:'Escríbenos por WhatsApp',sub:'Lotes campestres en Valle de Guadalupe, Baja California',seeAv:'Ver disponibilidad',s_ok:'Disponible',s_hold:'Apartado',s_sold:'Vendido',onplan:'En el plano',galT:'Galería',zT:'A minutos de todo',zNote:'Distancias en línea recta, calculadas sobre el mapa. Tiempos de manejo aproximados.',cred:'Demo con datos de ejemplo · Créditos de imágenes',leadP:'Déjanos tus datos y arma tu mensaje de WhatsApp con el lote que te interesa.',fName:'Nombre',fPhone:'Teléfono',fLot:'Lote de interés',fMsg:'Mensaje',cancel:'Cancelar',prep:'Preparar mensaje',credT:'Créditos',credP:'Desarrollo, precios y disponibilidad son de ejemplo. Las imágenes son reales:',close:'Cerrar',
+lots:'lotes',avail:'disponibles',lot:'Lote',other:'Otros lotes',area:'Superficie',front:'Frente',depth:'Fondo',stage:'Etapa',use:'Uso',orient:'Orientación',feat:'Servicios',views:'Vista',plan:'Plano',sheet:'Ficha',ask:'Pregunta por este lote',perm2:'/ m²',campestre:'Campestre',tags:['Agua','Electricidad','Escrituración','Acceso controlado'],
+desc:(l)=>`Lote ${l.status==='sold'?'vendido':'campestre'} de ${fmtN(l.area)} m² (${l.front} × ${l.depth} m) en la ${l.side==='A'?'sección poniente':'sección oriente'}, a pasos de la avenida arbolada. Vista abierta a la sierra y luz de atardecer.`,
+amen:[['Casa club con alberca','Alberca, terraza y asador para residentes.'],['Avenida arbolada','Acceso principal con olivos a cada lado.'],['Viñedo comunitario','Una hectárea de vid para tu propio vino.'],['Senderos entre robles','Caminos para caminar y andar en bici.'],['Acceso controlado','Caseta y portón con vigilancia.'],['Mirador','La mejor vista del valle al atardecer.']],
+caps:{campo:'Campo dorado y sierra',roble:'Árbol en el lote al atardecer',camino:'Camino interior al ocaso',valle:'Vista al Valle de Guadalupe',vinedo:'Viñedos vecinos',acceso:'Acceso principal',senderos:'Senderos entre robles',calle:'Calle arbolada',aereo:'Vista aérea del fraccionamiento'},
+z:[['Francisco Zarco (Guadalupe)','pueblo'],['Ensenada','35 min'],['Tecate','1 h'],['Frontera con San Diego','1 h 40 min']],here:'Estás aquí',msg:(l)=>`Hola, me interesa el ${l?('lote '+l.id+' de '):''}${CFG.brand}.`,open:'Abrir WhatsApp',copy:'Copiar mensaje',copied:'Copiado',ready:'Tu mensaje está listo:'},
+en:{dev:'← Developments',want:'I want mine',all:'See all',t1:'Lots',t2:'Amenities',t3:'Gallery',t4:'The area',wa:'Message us on WhatsApp',sub:'Country lots in Valle de Guadalupe, Baja California',seeAv:'Show availability',s_ok:'Available',s_hold:'On hold',s_sold:'Sold',onplan:'On the plan',galT:'Gallery',zT:'Minutes from everything',zNote:'Straight-line distances measured on the map. Driving times are approximate.',cred:'Demo with sample data · Image credits',leadP:'Leave your details and we will draft a WhatsApp message with the lot you like.',fName:'Name',fPhone:'Phone',fLot:'Lot of interest',fMsg:'Message',cancel:'Cancel',prep:'Draft message',credT:'Credits',credP:'Development, prices and availability are sample data. The images are real:',close:'Close',
+lots:'lots',avail:'available',lot:'Lot',other:'Other lots',area:'Area',front:'Frontage',depth:'Depth',stage:'Phase',use:'Use',orient:'Facing',feat:'Services',views:'Views',plan:'Plan',sheet:'Sheet',ask:'Ask about this lot',perm2:'/ m²',campestre:'Country',tags:['Water','Electricity','Title deed','Gated access'],
+desc:(l)=>`${l.status==='sold'?'Sold':'Country'} lot of ${fmtN(l.area)} m² (${l.front} × ${l.depth} m) in the ${l.side==='A'?'west':'east'} section, steps from the tree-lined avenue. Open views to the sierra and sunset light.`,
+amen:[['Clubhouse and pool','Pool, terrace and grill for residents.'],['Tree-lined avenue','Main entrance lined with olive trees.'],['Community vineyard','One hectare of vines for your own wine.'],['Oak trails','Paths for walking and cycling.'],['Gated access','Gatehouse and gate with security.'],['Lookout','The best view of the valley at sunset.']],
+caps:{campo:'Golden field and sierra',roble:'Tree on the lot at sunset',camino:'Inner road at dusk',valle:'View of Valle de Guadalupe',vinedo:'Neighbouring vineyards',acceso:'Main entrance',senderos:'Oak trails',calle:'Tree-lined street',aereo:'Aerial view of the development'},
+z:[['Francisco Zarco (Guadalupe)','town'],['Ensenada','35 min'],['Tecate','1 h'],['San Diego border','1 h 40 min']],here:'You are here',msg:(l)=>`Hi, I am interested in ${l?('lot '+l.id+' at '):''}${CFG.brand}.`,open:'Open WhatsApp',copy:'Copy message',copied:'Copied',ready:'Your message is ready:'}};
+const t=k=>T[lang][k];
+const fmtN=n=>Math.round(n).toLocaleString(lang==='es'?'es-MX':'en-US');
+const fmt$=n=>'$'+fmtN(n);
+
+/* ---------- geometría del fraccionamiento (px del plano z18; 1 px = 0.5064 m) ---------- */
+const M=0.5064,O=[660,750],U=[410,-260],V=[530,510];
+const P=(u,v)=>[O[0]+u*U[0]+v*V[0],O[1]+u*U[1]+v*V[1]];
+const quad=(u0,u1,v0,v1)=>[P(u0,v0),P(u1,v0),P(u1,v1),P(u0,v1)];
+const pts=q=>q.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ');
+const lenU=Math.hypot(...U)*M,lenV=Math.hypot(...V)*M,sinA=Math.abs(U[0]*V[1]-U[1]*V[0])/Math.hypot(...U)/Math.hypot(...V);
+const BL=[[0.03,0.39],[0.45,0.81],[0.87,1.23]],SIDES={A:[0.03,0.465],B:[0.535,0.97]};
+const ST=['ok','ok','hold','sold','ok','sold','ok','hold','sold','ok','sold','ok'];
+const ORI=['Poniente','Norte','Sur','Oriente'],ORIen=['West','North','South','East'];
+const LOTS=[];
+for(const s of ['A','B']){let n=0;const [a0,a1]=SIDES[s];
+ BL.forEach(([b0,b1],bi)=>{for(let r=0;r<4;r++)for(let c=0;c<2;c++){
+  const u0=a0+(a1-a0)*c/2,u1=a0+(a1-a0)*(c+1)/2,v0=b0+(b1-b0)*r/4,v1=b0+(b1-b0)*(r+1)/4;
+  n++;const id=s+'-'+String(n).padStart(2,'0'),i=LOTS.length;
+  const front=Math.round((u1-u0)*lenU),depth=Math.round((v1-v0)*lenV),area=Math.round((u1-u0)*lenU*(v1-v0)*lenV*sinA/5)*5;
+  const status=ST[(i*5+bi*3+c)%ST.length];
+  LOTS.push({id,i,side:s,stage:bi+1,q:quad(u0,u1,v0,v1),c:P((u0+u1)/2,(v0+v1)/2),front,depth,area,status,price:Math.round(area*CFG.pricePerM2/500)*500,ori:(c+(s==='B'?2:0))%4});
+ }});}
+
+/* ---------- dibujo SVG del plano ---------- */
+const svg=$('#svg');
+function drawPlan(){
+ let h='';
+ h+=`<polygon points="${pts(quad(0,1,0,1.45))}" fill="none" stroke="rgba(255,240,215,.9)" stroke-width="3" stroke-dasharray="14 8"/>`;
+ // calles
+ h+=`<polygon points="${pts(quad(0.465,0.535,0,1.45))}" fill="rgba(236,214,176,.55)"/>`;
+ [[0.39,0.45],[0.81,0.87],[1.23,1.29]].forEach(([a,b])=>h+=`<polygon points="${pts(quad(0,1,a,b))}" fill="rgba(236,214,176,.5)"/>`);
+ // amenidades: casa club, alberca, viñedo comunitario
+ h+=`<polygon points="${pts(quad(0.08,0.3,1.31,1.41))}" fill="#e9e3d8" stroke="#8a7d6b" stroke-width="2"/>`;
+ h+=`<polygon points="${pts(quad(0.1,0.28,1.33,1.39))}" fill="#c9bba5"/>`;
+ h+=`<polygon points="${pts(quad(0.32,0.43,1.32,1.37))}" fill="#3fb3d6" stroke="#e8f8ff" stroke-width="3"/>`;
+ for(let k=0;k<14;k++){const v=1.305+k*0.01;h+=`<polyline points="${pts([P(0.57,v),P(0.95,v)])}" stroke="rgba(52,86,34,.85)" stroke-width="3"/>`}
+ // árboles de la avenida
+ for(let v=0.02;v<1.44;v+=0.04)for(const u of [0.475,0.525]){const [x,y]=P(u,v);h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="#3c5524"/><circle cx="${(x-2).toFixed(1)}" cy="${(y-2).toFixed(1)}" r="4" fill="#6f8a3a"/>`}
+ h+=LOTS.map(l=>`<polygon class="lot ${l.status}" data-id="${l.id}" points="${pts(l.q)}" tabindex="0" role="button" aria-label="${l.id}"/>`).join('');
+ svg.innerHTML=h;
+}
+drawPlan();
+const lotEl=id=>svg.querySelector(`[data-id="${id}"]`);
+
+/* ---------- marcadores sobre el plano ---------- */
+const AMEN=[[P(0.19,1.36),'calle'],[P(0.5,1.1),'calle'],[P(0.76,1.36),'vinedo'],[P(0.98,0.6),'senderos'],[P(0.5,1.46),'acceso'],[P(0.03,0.2),'valle']];
+const AMIMG=['valle','calle','vinedo','senderos','acceso','valle'];
+function marks(){
+ const mk=(x,y,txt,cls='',id='')=>`<div class="mk ${cls}" ${id?`id="${id}"`:''} data-x="${x}" data-y="${y}"><div class="mk-b"><i class="dot"></i>${esc(txt)}</div></div>`;
+ let h=AMEN.map(([p],i)=>mk(p[0],p[1],T[lang].amen[i][0],'am hidden')).join('');
+ h+=mk(0,0,'','big hidden','lotMk');
+ $('#marks').innerHTML=h;if(world._c)placeMarks(world);
+}
+
+/* ---------- cámara ---------- */
+const stage=$('#stage'),world=$('#world');world._ov=$('#marks');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ease=x=>x<.5?4*x*x*x:1-(-2*x+2)**3/2;
+function apply(w,c){
+ const W=stage.clientWidth,H=stage.clientHeight;
+ w.style.transform=`translate(${W/2}px,${H*c.cy}px) rotateX(${c.tilt}deg) scale(${c.s}) rotateZ(${c.rot}deg) translate(${-c.fx}px,${-c.fy}px)`;
+ w._c=c;w._ov&&placeMarks(w);
+}
+function proj(w,x,y){
+ const c=w._c,W=stage.clientWidth,H=stage.clientHeight,r=c.rot*Math.PI/180,t=c.tilt*Math.PI/180,dx=x-c.fx,dy=y-c.fy;
+ const X=(dx*Math.cos(r)-dy*Math.sin(r))*c.s,Y=(dx*Math.sin(r)+dy*Math.cos(r))*c.s,Z=Y*Math.sin(t),k=1300/(1300-Z);
+ return [W/2+X*k,H*.4+(H*c.cy+Y*Math.cos(t)-H*.4)*k];
+}
+function placeMarks(w){for(const m of w._ov.children){const [x,y]=proj(w,+m.dataset.x,+m.dataset.y);m.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`}}
+function cam(w,tg,dur=1500){
+ tg={cy:.5,...tg};cancelAnimationFrame(w._raf);
+ const a=w._c;if(!a||RM||!dur){apply(w,tg);return}
+ const t0=performance.now();
+ const step=now=>{const k=Math.min(1,(now-t0)/dur),e=ease(k),c={};for(const key in tg)c[key]=a[key]+(tg[key]-a[key])*e;apply(w,c);if(k<1)w._raf=requestAnimationFrame(step)};
+ w._raf=requestAnimationFrame(step);
+}
+const ROT=46,fitS=k=>{const W=stage.clientWidth,H=stage.clientHeight;return Math.min(W/1150,H/700)*k};
+function heroCam(d){sky(1);const m=W()<700,c=P(0.5,m?0.7:0.74);cam(world,{fx:c[0],fy:c[1],s:fitS(m?1.75:.8),tilt:56,rot:ROT,cy:m?.6:.66},d)}
+const sky=o=>$('#sky').style.opacity=o;
+const W=()=>stage.clientWidth;
+function lotCam(l){
+ const xs=l.q.map(p=>p[0]),ys=l.q.map(p=>p[1]);const w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys);
+ const mob=W()<760,availW=mob?W():W()-330,s=Math.min(availW*.3/w,stage.clientHeight*.32/h);
+ sky(0);const H=stage.clientHeight;cam(world,{fx:l.c[0]-(mob?0:330/2/s),fy:l.c[1],s,tilt:0,rot:ROT,cy:mob?(110+H*.52)/2/H:.5});
+}
+function amenCam(){sky(1);const c=P(0.5,1.0);cam(world,{fx:c[0],fy:c[1],s:fitS(W()<700?1.1:.95),tilt:38,rot:ROT,cy:.42})}
+
+/* ---------- estado y vistas ---------- */
+let view='lotes',cur=null,timer=0;
+const card=$('#card'),viewer=$('#viewer');
+function setTab(tb){
+ view=tb;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tb));
+ clearTimeout(timer);viewer.classList.remove('on');card.classList.remove('on');$('#lotMk').classList.add('hidden');
+ document.querySelectorAll('.mk.am').forEach(m=>m.classList.toggle('hidden',tb!=='amen'));
+ $('#amen').classList.toggle('on',tb==='amen');
+ $('#gal').classList.toggle('on',tb==='gal');$('#zona').classList.toggle('on',tb==='zona');
+ $('#intro').classList.toggle('hidden',tb!=='lotes');$('#legend').classList.toggle('hidden',tb!=='lotes');
+ svg.classList.remove('dim');$('#availBtn').setAttribute('aria-pressed','false');
+ if(tb==='lotes')heroCam();if(tb==='amen')amenCam();if(tb==='zona')zonaFly();
+ cur=null;svg.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));
+}
+function openLot(id,fly=true){
+ const l=LOTS.find(x=>x.id===id);if(!l)return;
+ if(view!=='lotes'){setTab('lotes')}
+ cur=l;svg.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));lotEl(id).classList.add('sel');
+ $('#intro').classList.add('hidden');$('#legend').classList.add('hidden');
+ const mk=$('#lotMk');mk.dataset.x=l.c[0];mk.dataset.y=l.c[1];placeMarks(world);
+ mk.querySelector('.mk-b').innerHTML=`<i class="dot"></i>${t('lot')} ${esc(l.id)} · ${esc(t('s_'+l.status))}`;
+ mk.classList.remove('hidden');
+ renderCard();buildSlides();miniMap();
+ card.classList.add('on');
+ clearTimeout(timer);
+ if(fly){viewer.classList.remove('on');lotCam(l);timer=setTimeout(()=>showPhotos(),2300)}
+ else showPhotos();
+ setActs('views');
+}
+function showPhotos(){viewer.classList.add('on');setActs('views')}
+function showPlanView(){viewer.classList.remove('on');if(cur)lotCam(cur);setActs('plan')}
+function back(){setTab('lotes')}
+
+/* ---------- ficha ---------- */
+function renderCard(){
+ const l=cur;const tags=t('tags').map(x=>`<span>${esc(x)}</span>`).join('');
+ const others=LOTS.filter(o=>o.stage===l.stage).map(o=>`<button class="${o.status}" data-go="${o.id}" ${o.id===l.id?'aria-current="true"':''} title="${esc(t('s_'+o.status))}"><i style="background:var(--${o.status})"></i>${o.id}</button>`).join('');
+ card.innerHTML=`<div class="bc">${esc(CFG.brand)} / ${t('lot')} ${l.id} / <span class="st ${l.status}" style="padding:1px 7px;border-radius:999px">${esc(t('s_'+l.status))}</span><button class="x" id="cardX" aria-label="Cerrar">×</button></div>
+ <h2>${t('lot')} ${l.id}</h2>
+ <div class="price">${l.status==='sold'?'—':fmt$(l.price)}<small>${CFG.currency} · ${fmt$(CFG.pricePerM2)} ${t('perm2')}</small></div>
+ <div class="lbl">${t('other')} · ${t('stage')} ${l.stage}</div><div class="lots">${others}</div>
+ <div class="stats"><div>${t('area')}<b>${fmtN(l.area)} m²</b></div><div>${t('front')}<b>${l.front} m</b></div><div>${t('depth')}<b>${l.depth} m</b></div><div>${t('stage')}<b>${l.stage}</b></div><div>${t('use')}<b>${t('campestre')}</b></div><div>${t('orient')}<b>${(lang==='es'?ORI:ORIen)[l.ori]}</b></div></div>
+ <div class="lbl">${t('feat')}</div><div class="tags">${tags}</div>
+ <div class="acts"><button data-a="views">${t('views')}</button><button data-a="plan">${t('plan')}</button><button data-a="sheet">${t('sheet')}</button></div>
+ <p class="d">${esc(t('desc')(l))}</p>
+ <a class="cta" href="${waLink(t('msg')(l))}" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/></svg>${t('ask')}</a>`;
+ card.scrollTop=0;
+}
+function setActs(a){card.querySelectorAll('[data-a]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===a))}
+card.addEventListener('click',e=>{
+ const g=e.target.closest('[data-go]');if(g){openLot(g.dataset.go,true);return}
+ if(e.target.closest('#cardX')){back();return}
+ const a=e.target.closest('[data-a]');if(!a)return;
+ if(a.dataset.a==='views')showPhotos();if(a.dataset.a==='plan')showPlanView();if(a.dataset.a==='sheet')openLead(cur.id);
+});
+
+/* ---------- fotos del lote ---------- */
+const PH=['campo','roble','camino','valle','vinedo','calle'];
+function buildSlides(){
+ const k=cur.i%PH.length,list=[...PH.slice(k),...PH.slice(0,k)].slice(0,5);
+ $('#slides').innerHTML=list.map((p,i)=>`<figure><img src="img/${p}.jpg" alt="${esc(t('caps')[p])}" ${i?'loading="lazy"':''}><figcaption>${esc(t('lot'))} ${cur.id} · ${esc(t('caps')[p])} · ${i+1}/${list.length}</figcaption></figure>`).join('');
+ $('#slides').scrollLeft=0;
+}
+const go=d=>{const s=$('#slides');s.scrollTo({left:Math.round(s.scrollLeft/s.clientWidth+d)*s.clientWidth,behavior:'smooth'})};
+$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);
+function miniMap(){
+ const m=$('#miniMap'),w=m.clientWidth||204,h=m.clientHeight||130,sc=0.35;
+ m.style.backgroundSize=`${2517*sc}px ${1760*sc}px`;
+ const ox=w/2-cur.c[0]*sc,oy=h/2-cur.c[1]*sc;m.style.backgroundPosition=`${ox}px ${oy}px`;
+ const ms=$('#miniSvg');ms.setAttribute('width',w);ms.setAttribute('height',h);
+ ms.innerHTML=LOTS.map(l=>`<polygon points="${l.q.map(p=>[(p[0]*sc+ox).toFixed(1),(p[1]*sc+oy).toFixed(1)].join(',')).join(' ')}" fill="${l===cur?'rgba(255,255,255,.35)':'none'}" stroke="${l===cur?'#fff':'rgba(255,255,255,.45)'}" stroke-width="${l===cur?2.5:.8}"/>`).join('');
+ $('#miniLot').textContent=t('lot')+' '+cur.id;
+}
+
+/* ---------- interacción del plano ---------- */
+const tip=$('#tip');
+svg.addEventListener('pointermove',e=>{
+ const p=e.target.closest('.lot');if(!p||cur||e.pointerType==='touch'){tip.style.opacity=0;return}
+ const l=LOTS.find(x=>x.id===p.dataset.id);
+ tip.innerHTML=`<b>${t('lot')} ${l.id}</b><span class="st ${l.status}">${esc(t('s_'+l.status))}</span><br>${fmtN(l.area)} m² · ${l.status==='sold'?'—':fmt$(l.price)}`;
+ tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';tip.style.opacity=1;
+});
+svg.addEventListener('pointerleave',()=>tip.style.opacity=0);
+svg.addEventListener('click',e=>{const p=e.target.closest('.lot');if(p&&view==='lotes'){tip.style.opacity=0;openLot(p.dataset.id)}});
+svg.addEventListener('keydown',e=>{const p=e.target.closest('.lot');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openLot(p.dataset.id)}});
+$('#availBtn').onclick=e=>{const on=svg.classList.toggle('dim');e.currentTarget.setAttribute('aria-pressed',on)};
+$('#backBtn').onclick=back;
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)};
+document.addEventListener('keydown',e=>{
+ if(document.querySelector('dialog[open]'))return;
+ if(viewer.classList.contains('on')&&e.key==='ArrowRight')go(1);
+ if(viewer.classList.contains('on')&&e.key==='ArrowLeft')go(-1);
+ if(e.key==='Escape'&&cur)back();
+});
+
+/* ---------- amenidades ---------- */
+function renderAmen(){
+ $('#amen').innerHTML=T[lang].amen.map(([h,p],i)=>`<article data-k="${i}" tabindex="0"><img src="img/${AMIMG[i]}.jpg" alt="" loading="lazy"><div><h3>${esc(h)}</h3><p>${esc(p)}</p></div></article>`).join('');
+}
+$('#amen').addEventListener('click',e=>{const a=e.target.closest('article');if(!a)return;const [p]=AMEN[a.dataset.k];
+ cam(world,{fx:p[0],fy:p[1],s:fitS(2.2),tilt:30,rot:ROT,cy:.45});
+ document.querySelectorAll('.mk.am').forEach((m,i)=>m.style.opacity=i==a.dataset.k?1:.35);});
+
+/* ---------- galería ---------- */
+function renderGal(){
+ const all=['campo','roble','camino','valle','vinedo','acceso','senderos','calle'];
+ $('#grid').innerHTML=`<button data-p="plano"><img src="img/plano.jpg" alt="" loading="lazy"><span>${esc(t('caps').aereo)}</span></button>`+all.map(p=>`<button data-p="${p}"><img src="img/${p}.jpg" alt="${esc(t('caps')[p])}" loading="lazy"><span>${esc(t('caps')[p])}</span></button>`).join('');
+}
+$('#grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ const p=b.dataset.p;$('#slides').innerHTML=`<figure><img src="img/${p}.jpg" alt=""><figcaption>${esc(t('caps')[p==='plano'?'aereo':p])}</figcaption></figure>`;
+ $('#gal').classList.remove('on');viewer.classList.add('on');$('.mini').style.display='none';
+ const close=()=>{viewer.classList.remove('on');$('#gal').classList.add('on');$('.mini').style.display='';viewer.removeEventListener('click',close)};
+ setTimeout(()=>viewer.addEventListener('click',close),50);});
+
+/* ---------- la zona ---------- */
+const ZB={lat0:31.97,lat1:32.16,lon0:-116.75,lon1:-116.48,w:2600,h:2160};
+const my=lat=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));
+const zp=(lat,lon)=>[(lon-ZB.lon0)/(ZB.lon1-ZB.lon0)*ZB.w,(my(ZB.lat1)-my(lat))/(my(ZB.lat1)-my(ZB.lat0))*ZB.h];
+const SITE=[32.0625,-116.6344],ZARCO=[32.0935,-116.5755];
+const km=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,h=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+function renderZona(){
+ const s=zp(...SITE),z=zp(...ZARCO);
+ const mk=(p,txt,cls)=>`<div class="mk ${cls||''}" data-x="${p[0]}" data-y="${p[1]}"><div class="mk-b"><i class="dot"></i>${esc(txt)}</div></div>`;
+ $('#zmarks').innerHTML=mk(s,CFG.brand+' · '+t('here'),'big')+mk(z,t('z')[0][0])+mk([60,2050],'↙ '+t('z')[1][0]+' · '+t('z')[1][1])+mk([2540,140],'↗ '+t('z')[2][0]+' · '+t('z')[2][1]);
+ const zw=$('#zworld');zw._ov=$('#zmarks');if(zw._c)placeMarks(zw);const d=km(SITE,ZARCO);
+ $('#zlist').innerHTML=[[t('z')[0][0],d.toFixed(1).replace('.',lang==='es'?',':'.')+' km'],[t('z')[1][0],t('z')[1][1]],[t('z')[2][0],t('z')[2][1]],[t('z')[3][0],t('z')[3][1]]].map(([a,b])=>`<li><span>${esc(a)}</span><b>${esc(b)}</b></li>`).join('');
+}
+let zt=0;
+function zonaFly(){
+ const zw=$('#zworld'),s=zp(...SITE),H=stage.clientHeight,Wd=W();
+ $('#zttl').classList.remove('on');
+ cam(zw,{fx:s[0],fy:s[1],s:Math.max(Wd/2600,H/2160)*5,tilt:0,rot:0},0);clearTimeout(zt);
+ zt=setTimeout(()=>{cam(zw,{fx:1250,fy:1050,s:Math.max(Wd/2600,H/2160)*1.25,tilt:28,rot:0,cy:.5},2600);
+  zt=setTimeout(()=>$('#zttl').classList.add('on'),2400)},350);
+}
+
+/* ---------- contacto ---------- */
+function waLink(text){return 'https://wa.me/'+(CFG.whatsapp||'')+'?text='+encodeURIComponent(text)}
+function openLead(id){
+ $('#fLot').innerHTML=`<option value="">—</option>`+LOTS.filter(l=>l.status!=='sold').map(l=>`<option ${l.id===id?'selected':''}>${l.id}</option>`).join('');
+ $('#fMsg').value=t('msg')(id?LOTS.find(l=>l.id===id):null);$('#leadOut').innerHTML='';$('#lead').showModal();
+}
+$('#wantBtn').onclick=()=>openLead(cur?.id);
+$('#leadClose').onclick=()=>$('#lead').close();
+$('#leadForm').addEventListener('submit',e=>{e.preventDefault();
+ const txt=`${$('#fMsg').value}\n${t('fName')}: ${$('#fName').value}\n${t('fPhone')}: ${$('#fPhone').value}${$('#fLot').value?`\n${t('lot')}: ${$('#fLot').value}`:''}`;
+ $('#leadOut').innerHTML=`<p>${esc(t('ready'))}</p><p style="white-space:pre-line;background:#f6f3ee;border-radius:10px;padding:10px">${esc(txt)}</p><div class="row"><button type="button" class="sec" id="cp">${esc(t('copy'))}</button><a class="cta" href="${waLink(txt)}" target="_blank" rel="noopener">${esc(t('open'))}</a></div>`;
+ $('#cp').onclick=async ev=>{try{await navigator.clipboard.writeText(txt);ev.target.textContent=t('copied')}catch(_){}};
+});
+$('#credBtn').onclick=()=>$('#cred').showModal();$('#credClose').onclick=()=>$('#cred').close();
+
+/* ---------- idioma ---------- */
+function applyLang(){
+ document.documentElement.lang=lang;$('#langTxt').textContent=lang.toUpperCase();
+ document.querySelectorAll('[data-i]').forEach(el=>{const v=T[lang][el.dataset.i];if(typeof v==='string')el.textContent=v});
+ $('#crumbTxt').textContent=CFG.brand+' · '+t('sub');
+ const av=LOTS.filter(l=>l.status==='ok').length;
+ $('#cTotal').textContent=LOTS.length+' '+t('lots');$('#cAvail').textContent=av+' '+t('avail');
+ $('#waTop').href=waLink(t('msg')(null));
+ marks();renderAmen();renderGal();renderZona();
+ if(view==='amen')document.querySelectorAll('.mk.am').forEach(m=>m.classList.remove('hidden'));
+ if(cur){renderCard();buildSlides();miniMap();const mk=$('#lotMk');mk.dataset.x=cur.c[0];mk.dataset.y=cur.c[1];placeMarks(world);mk.querySelector('.mk-b').innerHTML=`<i class="dot"></i>${t('lot')} ${esc(cur.id)} · ${esc(t('s_'+cur.status))}`;mk.classList.remove('hidden');setActs(viewer.classList.contains('on')?'views':'plan')}
+}
+$('#langBtn').onclick=()=>{lang=lang==='es'?'en':'es';applyLang()};
+$('#brand').textContent=CFG.brand;$('#zttl').textContent=CFG.brand;
+
+/* ---------- arranque ---------- */
+applyLang();
+heroCam(0);
+new ResizeObserver(()=>{if(view==='zona'&&$('#zworld')._c)placeMarks($('#zworld'));if(view==='lotes'){cur?lotCam(cur):heroCam(0)}if(view==='amen')amenCam();if(cur)miniMap()}).observe(stage);
+}
+</script>
+</body>
+</html>

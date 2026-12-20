@@ -544,5 +544,7 @@
  "block.guerramod.madera_ignifugada": "Fire-treated Wood",
  "block.guerramod.cristal_ignifugo": "Fire-rated Wired Glass",
  "block.guerramod.camion_bomberos": "Fire Engine (3 long)",
- "block.guerramod.aspersor_perimetral": "Perimeter Fire Sprinkler"
+ "block.guerramod.aspersor_perimetral": "Perimeter Fire Sprinkler",
+ "generator.guerramod.avila": "Ávila 1:1 (real city)",
+ "biome.guerramod.avila": "Ávila"
 }

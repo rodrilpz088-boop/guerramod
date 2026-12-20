@@ -26,6 +26,7 @@ public class GuerraMod {
         es.guerramod.clima.AguaRealista.SERIALIZADORES.register(bus);
         es.guerramod.desastres.AguaTurbia.TIPOS.register(bus);
         es.guerramod.desastres.AguaTurbia.FLUIDOS.register(bus);
+        es.guerramod.ciudad.mapa.MundoCiudades.RASGOS.register(bus);
         Red.registrar();
     }
 }

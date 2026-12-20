@@ -394,6 +394,21 @@ lluvia. Andar por nieve profunda cuesta.
 * Señales de extintor, de salida de emergencia (luminosa), de punto de encuentro y de peligro de incendio forestal, y
   **camión de bomberos** (3 de largo; clic derecho: luces y sirena).
 
+### Ciudades en los mundos nuevos
+- **Mundos normales**: al crear un mundo nuevo (o al explorar zonas nuevas de uno existente) aparecen
+  **ciudades modernas** en las zonas llanas (aprox. una de cada tres celdas de 1280×1280 bloques):
+  calles asfaltadas con línea discontinua y pasos de cebra, aceras con farolas y árboles, manzanas con
+  rascacielos de cristal en el centro, bloques de pisos de ladrillo y gotelé, chalés con tejado de teja
+  en las afueras, parques, plazas con bancos y aldeanos por la calle. Los edificios tienen puertas,
+  plantas cada 3 bloques con parqué, luces LED en el techo, ventanas y escalera de mano hasta arriba.
+  El terreno se nivela con un talud suave en el borde.
+- **Tipo de mundo «Ávila 1:1 (ciudad real)»** (botón *Tipo de mundo* al crear el mundo): Ávila real a
+  escala 1 bloque = 1 metro, sacada de OpenStreetMap (calles, edificios con su número de plantas,
+  muralla con sus cubos y puertas, catedral, iglesias, río Adaja, parques, vías del tren, farolas y
+  árboles) y del relieve real del terreno. Apareces en la Plaza del Mercado Chico. Los datos se generan
+  con `herramientas/avila/` (descargar.py + rasterizar.py) y el tipo de mundo solo aparece en la lista
+  cuando el mod lleva esos datos.
+
 ### Ventiscas (desastre natural)
 Tormentas de nieve muy frecuentes en invierno y en Navidad (también en otoño y primavera, y en verano en las zonas frías).
 Duran de 6 a 36 horas del juego: la temperatura se desploma de 12 a 30 °C de golpe, el viento sopla a 60–110 km/h, nieva

@@ -1,0 +1,301 @@
+package es.guerramod.ciudad.mapa;
+
+import es.guerramod.ciudad.Plano;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+/** Construye un chunk de ciudad columna a columna a partir de un {@link Mapa} (durante la generación del mundo). */
+public final class PintorCiudad {
+    private PintorCiudad() {}
+
+    private static final Direction[] DIRS = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+    private static final BlockState AIRE = Blocks.AIR.defaultBlockState();
+
+    /** Bloques del mod (con repuesto vanilla), resueltos una sola vez. */
+    private static final class B {
+        static final BlockState ASFALTO = Plano.mod("asfalto", Blocks.GRAY_CONCRETE);
+        static final BlockState ACERA = Plano.mod("acera", Blocks.SMOOTH_STONE);
+        static final BlockState ADOQUIN = Plano.mod("adoquin_granito", Blocks.STONE_BRICKS);
+        static final BlockState GRANITO = Plano.mod("granito_avila", Blocks.STONE_BRICKS);
+        static final BlockState APARC = Plano.mod("asfalto_aparcamiento", Blocks.GRAY_CONCRETE);
+        static final BlockState BICI = Plano.mod("asfalto_bici", Blocks.RED_CONCRETE);
+        static final BlockState GRES = Plano.mod("gres_gris", Blocks.SMOOTH_STONE);
+        static final BlockState HORMIGON = Plano.mod("hormigon_pulido", Blocks.LIGHT_GRAY_CONCRETE);
+        static final BlockState LADRILLO = Plano.mod("ladrillo_caravista", Blocks.BRICKS);
+        static final BlockState GOTELE = Plano.mod("gotele_blanco", Blocks.WHITE_CONCRETE);
+        static final BlockState PARQUET = Plano.mod("parquet_roble", Blocks.OAK_PLANKS);
+        static final BlockState TEJA = Plano.mod("teja_arabe", Blocks.BRICKS);
+        static final BlockState LED = Plano.mod("led_techo", Blocks.GLOWSTONE);
+        static final BlockState POSTE = Plano.mod("poste_senal", Blocks.IRON_BARS);
+        static final BlockState FAROLA_AVILA = Plano.mod("farola_fernandina", Blocks.LANTERN);
+        static final BlockState FAROLA_MODERNA = Plano.mod("farola_moderna", Blocks.LANTERN);
+        static final BlockState BANCO = Plano.mod("banco_publico", Blocks.SPRUCE_SLAB);
+    }
+
+    private static long hash(int x, int z, int sal) {
+        long h = x * 0x9E3779B97F4A7C15L + z * 0xC2B2AE3D27D4EB4FL + sal * 0x165667B19E3779F9L;
+        h ^= h >>> 31;
+        h *= 0xBF58476D1CE4E5B9L;
+        return h ^ (h >>> 29);
+    }
+
+    private static int dado(int x, int z, int sal, int caras) {
+        return (int) Math.floorMod(hash(x, z, sal), (long) caras);
+    }
+
+    /**
+     * @param plano true en el mundo llano de Ávila (capa de piedra hasta y=59); false en mundos normales,
+     *              donde se nivela el terreno y se despeja lo que haya encima.
+     */
+    public static void pintar(WorldGenLevel l, ChunkPos cp, Mapa mapa, boolean plano) {
+        Columna c = new Columna();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int minY = l.getMinBuildHeight() + 4, maxY = l.getMaxBuildHeight() - 48;
+        int aldeano = dado(cp.x, cp.z, 77, 6) == 0 ? dado(cp.x, cp.z, 78, 256) : -1;
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int x = cp.getMinBlockX() + lx, z = cp.getMinBlockZ() + lz;
+                mapa.columna(x, z, c);
+                if (!c.activa) continue;
+                int natural = plano ? 59 : sueloNatural(l, p, x, z);
+                int g = c.mezcla > 0 ? Math.round(c.y + (natural - c.y) * c.mezcla) : c.y;
+                g = Math.max(minY, Math.min(maxY, g));
+                boolean interior = lx >= 2 && lx <= 13 && lz >= 2 && lz <= 13;
+                columna(l, p, x, z, g, natural, plano, c, interior);
+                if (lx * 16 + lz == aldeano && c.obj == 0 && (c.suelo == Columna.ACERA || c.suelo == Columna.PLAZA
+                        || c.suelo == Columna.EMPEDRADO || c.suelo == Columna.PARQUE)) {
+                    aldeano(l, x, g + 1, z);
+                }
+            }
+        }
+    }
+
+    private static int sueloNatural(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int z) {
+        int y = l.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
+        int fondo = Math.max(l.getMinBuildHeight(), y - 48);
+        for (; y > fondo; y--) {
+            BlockState s = l.getBlockState(p.set(x, y, z));
+            if (s.isAir() || s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS) || s.canBeReplaced() || !s.getFluidState().isEmpty()) continue;
+            return y;
+        }
+        return y;
+    }
+
+    private static void set(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int y, int z, BlockState s) {
+        l.setBlock(p.set(x, y, z), s, Block.UPDATE_CLIENTS);
+    }
+
+    private static void columna(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int z, int g, int natural, boolean plano,
+                                Columna c, boolean interior) {
+        // despejar lo que sobre (árboles, colinas) en mundos normales
+        if (!plano) {
+            int tope = l.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+            for (int y = g + 1; y <= tope; y++) {
+                if (!l.getBlockState(p.set(x, y, z)).isAir()) l.setBlock(p, AIRE, Block.UPDATE_CLIENTS);
+            }
+        }
+        // rellenar el terreno hasta la altura de la calle
+        int desde = plano ? 60 : Math.min(natural + 1, g - 3);
+        BlockState sub = subsuelo(c.suelo);
+        for (int y = desde; y < g; y++) set(l, p, x, y, z, y < g - 3 ? Blocks.STONE.defaultBlockState() : sub);
+        set(l, p, x, g, z, superficie(c, x, z));
+        if (c.suelo == Columna.AGUA) {
+            set(l, p, x, g - 1, z, Blocks.WATER.defaultBlockState());
+            set(l, p, x, g - 2, z, Blocks.SAND.defaultBlockState());
+            return;
+        }
+        switch (c.suelo) {
+            case Columna.EDIFICIO -> {
+                if (c.alto > 0) edificio(l, p, x, z, g, c);
+            }
+            case Columna.MURALLA -> muralla(l, p, x, z, g, c);
+            case Columna.CULTIVO -> set(l, p, x, g + 1, z, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, dado(x, z, 5, 8)));
+            case Columna.CAMPO -> vegetacion(l, p, x, z, g, interior, 500, 14, 150, false);
+            case Columna.PARQUE -> vegetacion(l, p, x, z, g, interior, 32, 7, 35, false);
+            case Columna.BOSQUE -> vegetacion(l, p, x, z, g, interior, 9, 5, 400, true);
+            case Columna.MATORRAL -> {
+                if (dado(x, z, 9, 9) == 0) set(l, p, x, g + 1, z, hoja(Blocks.OAK_LEAVES));
+                else vegetacion(l, p, x, z, g, interior, 90, 6, 300, false);
+            }
+            case Columna.CEMENTERIO -> {
+                if (Math.floorMod(x, 3) == 0 && Math.floorMod(z, 4) == 1) set(l, p, x, g + 1, z, Blocks.ANDESITE_WALL.defaultBlockState());
+                else if (interior && dado(x, z, 10, 70) == 0) arbol(l, p, x, z, g, true, 7);
+            }
+            case Columna.PLAZA -> {
+                if (c.obj == 0 && !c.moderna && Math.floorMod(x, 14) == 0 && Math.floorMod(z, 14) == 0) farola(l, p, x, z, g, false);
+            }
+            default -> { }
+        }
+        switch (c.obj) {
+            case Columna.FAROLA -> farola(l, p, x, z, g, c.moderna);
+            case Columna.ARBOL -> {
+                if (interior) arbol(l, p, x, z, g, false, 4 + dado(x, z, 11, 3));
+                else set(l, p, x, g + 1, z, hoja(Blocks.OAK_LEAVES));
+            }
+            case Columna.BANCO -> set(l, p, x, g + 1, z, B.BANCO);
+            default -> { }
+        }
+    }
+
+    private static BlockState subsuelo(int suelo) {
+        return switch (suelo) {
+            case Columna.AGUA -> Blocks.SAND.defaultBlockState();
+            case Columna.VIA -> Blocks.GRAVEL.defaultBlockState();
+            case Columna.MURALLA, Columna.ROCA -> Blocks.STONE.defaultBlockState();
+            default -> Blocks.DIRT.defaultBlockState();
+        };
+    }
+
+    private static BlockState superficie(Columna c, int x, int z) {
+        return switch (c.suelo) {
+            case Columna.CALLE -> B.ASFALTO;
+            case Columna.LINEA -> c.moderna || ((x + z) >> 2 & 1) == 0 ? Blocks.WHITE_CONCRETE.defaultBlockState() : B.ASFALTO;
+            case Columna.CEBRA -> Blocks.WHITE_CONCRETE.defaultBlockState();
+            case Columna.ACERA -> B.ACERA;
+            case Columna.EMPEDRADO -> B.ADOQUIN;
+            case Columna.PLAZA, Columna.ESCALONES -> B.GRANITO;
+            case Columna.AGUA -> Blocks.WATER.defaultBlockState();
+            case Columna.CULTIVO -> Blocks.FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE, 7);
+            case Columna.VIA -> Blocks.GRAVEL.defaultBlockState();
+            case Columna.APARCAMIENTO -> B.APARC;
+            case Columna.TIERRA -> Blocks.DIRT_PATH.defaultBlockState();
+            case Columna.INDUSTRIAL -> B.HORMIGON;
+            case Columna.PATIO -> B.GRES;
+            case Columna.BICI -> B.BICI;
+            case Columna.ROCA -> dado(x, z, 3, 3) == 0 ? Blocks.STONE.defaultBlockState() : Blocks.ANDESITE.defaultBlockState();
+            case Columna.PISTA -> Blocks.RED_TERRACOTTA.defaultBlockState();
+            case Columna.MURALLA -> c.obj == Columna.ARCO ? B.ADOQUIN : B.GRANITO;
+            case Columna.EDIFICIO -> c.borde ? muro(c.mat) : (c.mat == Columna.INDUS || c.mat == Columna.HORMIGON ? B.GRES : B.PARQUET);
+            default -> Blocks.GRASS_BLOCK.defaultBlockState();
+        };
+    }
+
+    private static BlockState muro(int mat) {
+        return switch (mat) {
+            case Columna.GRANITO -> B.GRANITO;
+            case Columna.LADRILLO -> B.LADRILLO;
+            case Columna.GOTELE -> B.GOTELE;
+            case Columna.HORMIGON, Columna.CRISTAL -> B.HORMIGON;
+            case Columna.TERRACOTA -> Blocks.WHITE_TERRACOTTA.defaultBlockState();
+            case Columna.INDUS -> Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
+            case Columna.CALENA -> Blocks.SMOOTH_SANDSTONE.defaultBlockState();
+            case Columna.MADERA -> Blocks.SPRUCE_PLANKS.defaultBlockState();
+            default -> B.GOTELE;
+        };
+    }
+
+    private static void edificio(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int z, int g, Columna c) {
+        int a = c.alto;
+        BlockState muro = muro(c.mat);
+        BlockState suelo = c.mat == Columna.INDUS || c.mat == Columna.HORMIGON ? B.GRES : B.PARQUET;
+        BlockState vidrio = c.mat == Columna.CRISTAL ? Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState() : Blocks.GLASS.defaultBlockState();
+        boolean luz = Math.floorMod(x, 5) == 2 && Math.floorMod(z, 5) == 2;
+        boolean ventanaAqui = c.mat == Columna.GRANITO ? Math.floorMod(x + z, 4) == 1 : Math.floorMod(x + z, 3) != 0;
+        for (int k = 1; k <= a; k++) {
+            BlockState s;
+            if (c.borde) {
+                if (c.obj == Columna.PUERTA && k <= 2) s = puerta(k, c.dir, c.moderna);
+                else if (k == a) s = c.teja ? B.TEJA : muro;
+                else if (c.mat == Columna.CRISTAL) s = k % 3 == 0 ? muro : vidrio;
+                else if (k % 3 == 2 && ventanaAqui && !c.nave) s = vidrio;
+                else if (c.nave && k >= 3 && k < a - 1 && ventanaAqui && k % 4 != 0) s = vidrio;
+                else s = muro;
+            } else {
+                if (k == a) s = c.teja ? B.TEJA : Blocks.SMOOTH_STONE.defaultBlockState();
+                else if (c.obj == Columna.ESCALERA) s = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, DIRS[c.dir]);
+                else if (!c.nave && k % 3 == 0) s = suelo;
+                else if (luz && (c.nave ? k == a - 1 : k % 3 == 2)) s = B.LED;
+                else s = AIRE;
+            }
+            set(l, p, x, g + k, z, s);
+        }
+        if (c.teja) {
+            for (int j = 1; j <= c.tejado; j++) set(l, p, x, g + a + j, z, B.TEJA);
+        } else if (c.borde && a >= 4) {
+            set(l, p, x, g + a + 1, z, muro);
+        }
+    }
+
+    private static BlockState puerta(int k, int dir, boolean moderna) {
+        Block b = moderna ? Blocks.IRON_DOOR : Blocks.SPRUCE_DOOR;
+        return b.defaultBlockState().setValue(DoorBlock.FACING, DIRS[dir].getOpposite())
+                .setValue(DoorBlock.HALF, k == 1 ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER);
+    }
+
+    private static void muralla(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int z, int g, Columna c) {
+        int a = Math.max(4, c.alto);
+        for (int k = 1; k <= a; k++) {
+            set(l, p, x, g + k, z, c.obj == Columna.ARCO && k <= 4 ? AIRE : B.GRANITO);
+        }
+        if (c.borde && Math.floorMod(x + z, 2) == 0) set(l, p, x, g + a + 1, z, B.GRANITO);
+    }
+
+    private static void farola(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int z, int g, boolean moderna) {
+        for (int k = 1; k <= 3; k++) set(l, p, x, g + k, z, B.POSTE);
+        set(l, p, x, g + 4, z, moderna ? B.FAROLA_MODERNA : B.FAROLA_AVILA);
+    }
+
+    private static BlockState hoja(Block b) {
+        return b.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+    }
+
+    private static void vegetacion(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int z, int g, boolean interior,
+                                   int arboles, int hierba, int flores, boolean pinos) {
+        if (interior && dado(x, z, 20, arboles) == 0) {
+            arbol(l, p, x, z, g, pinos && dado(x, z, 21, 3) != 0, 4 + dado(x, z, 22, 3));
+        } else if (dado(x, z, 23, hierba) == 0) {
+            set(l, p, x, g + 1, z, Blocks.GRASS.defaultBlockState());
+        } else if (dado(x, z, 24, flores) == 0) {
+            Block[] f = {Blocks.POPPY, Blocks.DANDELION, Blocks.CORNFLOWER, Blocks.OXEYE_DAISY};
+            set(l, p, x, g + 1, z, f[dado(x, z, 25, f.length)].defaultBlockState());
+        }
+    }
+
+    /** Árbol hecho a mano que cabe dentro del chunk (de 2 a 13), para no cortarse con el chunk vecino. */
+    private static void arbol(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int z, int g, boolean pino, int h) {
+        BlockState tronco = (pino ? Blocks.SPRUCE_LOG : Blocks.OAK_LOG).defaultBlockState();
+        BlockState hojas = hoja(pino ? Blocks.SPRUCE_LEAVES : Blocks.OAK_LEAVES);
+        if (pino) h += 2;
+        for (int k = 1; k <= h; k++) set(l, p, x, g + k, z, tronco);
+        int top = g + h;
+        for (int dy = -3; dy <= 1; dy++) {
+            int r = pino ? (dy <= -2 ? 2 : dy <= 0 ? 1 : 0) : (dy == 1 ? 1 : 2);
+            if (!pino && dy < -1) continue;
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (r == 2 && Math.abs(dx) == 2 && Math.abs(dz) == 2 && dado(x + dx, z + dz, 30 + dy, 2) == 0) continue;
+                    if (dx == 0 && dz == 0 && dy < 1) continue;
+                    p.set(x + dx, top + dy, z + dz);
+                    if (l.getBlockState(p).isAir()) l.setBlock(p, hojas, Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+        set(l, p, x, top + 1, z, hojas);
+    }
+
+    private static void aldeano(WorldGenLevel l, int x, int y, int z) {
+        Villager v = EntityType.VILLAGER.create(l.getLevel());
+        if (v == null) return;
+        BlockPos pos = new BlockPos(x, y, z);
+        v.moveTo(x + 0.5, y, z + 0.5, dado(x, z, 40, 360), 0);
+        v.finalizeSpawn(l, l.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null, null);
+        v.setPersistenceRequired();
+        l.addFreshEntityWithPassengers(v);
+    }
+}

@@ -544,5 +544,7 @@
  "block.guerramod.madera_ignifugada": "Madera ignifugada (tratada, no arde)",
  "block.guerramod.cristal_ignifugo": "Cristal ignífugo (armado)",
  "block.guerramod.camion_bomberos": "Camión de bomberos (3 de largo; clic: luces y sirena)",
- "block.guerramod.aspersor_perimetral": "Aspersor perimetral antiincendios (protege la casa, radio 10)"
+ "block.guerramod.aspersor_perimetral": "Aspersor perimetral antiincendios (protege la casa, radio 10)",
+ "generator.guerramod.avila": "Ávila 1:1 (ciudad real)",
+ "biome.guerramod.avila": "Ávila"
 }

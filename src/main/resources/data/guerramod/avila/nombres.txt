@@ -149,7 +149,7 @@
 -421 -402 1|Jefatura de Policía Local Ávila
 680 -917 0|Línea Ávila-Salamanca
 1373 375 1|Mesón El Sol y Hotel Santa Teresa SL
-1572 -688 0|Petroprix
+1572 -688 0|MERCADONA
 2064 -573 1|Petroprix
 2109 -602 0|Moeve
 1208 -1291 3|DST
@@ -189,3 +189,4 @@
 776 -522 1|Casa Carmelitana. Centro de Espiritualidad Santa Teresa de Ávila
 248 318 1|Convento de la Magdalena
 625 278 0|Parque de San Roque
+-339 355 3|MERCADONA

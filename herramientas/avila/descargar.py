@@ -175,11 +175,14 @@ def osm_overpass():
 
 
 def osm():
-    try:
-        osm_geofabrik()
-    except Exception as ex:  # noqa: BLE001
-        print("Geofabrik falló (%s); probando Overpass" % ex, flush=True)
-        osm_overpass()
+    for intento in range(4):
+        try:
+            osm_geofabrik()
+            return
+        except Exception as ex:  # noqa: BLE001
+            print("Geofabrik falló (%s), intento %d" % (ex, intento + 1), flush=True)
+            time.sleep(30 * (intento + 1))
+    osm_overpass()
 
 
 def tesela(lon, lat, z):
@@ -244,7 +247,10 @@ def catastro():
         except Exception as ex:  # noqa: BLE001
             print("  ATOM", url, "falló:", ex, flush=True)
     if not atom:
-        raise RuntimeError("sin ATOM del Catastro")
+        time.sleep(30)
+        with urllib.request.urlopen(urllib.request.Request(
+                "https://www.catastro.hacienda.gob.es/INSPIRE/buildings/05/ES.SDGC.bu.atom_05.xml", headers=UA), timeout=120) as r:
+            atom = r.read().decode("utf-8", "replace")
     enlaces = re.findall(r'href="([^"]+\.zip)"', atom)
     zipurl = next((u for u in enlaces if re.search(r"/\d{5}-AVILA/", u, re.I)), None)
     if not zipurl:

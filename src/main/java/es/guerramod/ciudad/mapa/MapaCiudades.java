@@ -59,7 +59,8 @@ public final class MapaCiudades implements Mapa {
         int cx = celX * CELDA + 340 + r.nextInt(CELDA - 680);
         int cz = celZ * CELDA + 340 + r.nextInt(CELDA - 680);
         int radio = 150 + r.nextInt(140);
-        if (!(l.getLevel() instanceof ServerLevel sl)) return null;
+        ServerLevel sl = l.getLevel();
+        if (sl == null) return null;
         RandomState rs = sl.getChunkSource().randomState();
         int mar = gen.getSeaLevel();
         Holder<Biome> b = gen.getBiomeSource().getNoiseBiome(QuartPos.fromBlock(cx), QuartPos.fromBlock(mar + 8),

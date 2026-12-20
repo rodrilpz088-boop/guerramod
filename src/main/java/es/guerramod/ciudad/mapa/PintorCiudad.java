@@ -70,6 +70,9 @@ public final class PintorCiudad {
         long t0 = System.nanoTime();
         try {
             pintarChunk(l, cp, mapa, plano);
+        } catch (RuntimeException e) {
+            // nunca dejar el mundo colgado por un fallo al construir la ciudad: se salta lo que falte de este chunk
+            es.guerramod.GuerraMod.LOGGER.error("Ciudad: fallo en el chunk {} {}", cp.x, cp.z, e);
         } finally {
             long dt = System.nanoTime() - t0;
             long n = CHUNKS.incrementAndGet(), total = NANOS.addAndGet(dt);
@@ -389,8 +392,12 @@ public final class PintorCiudad {
                 st = st.setMessage(ini + i, net.minecraft.network.chat.Component.literal(lineas.get(i)));
             }
             st = st.setColor(net.minecraft.world.item.DyeColor.WHITE).setHasGlowingText(true);
-            s.setText(st, true);
-            s.setWaxed(true);
+            // durante la generación el cartel aún no tiene mundo: se carga como datos (setText avisaría al mundo y fallaría)
+            net.minecraft.nbt.CompoundTag tag = s.saveWithoutMetadata();
+            net.minecraft.world.level.block.entity.SignText.DIRECT_CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, st)
+                    .result().ifPresent(n -> tag.put("front_text", n));
+            tag.putBoolean("is_waxed", true);
+            s.load(tag);
         }
     }
 

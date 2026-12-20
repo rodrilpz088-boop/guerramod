@@ -8,7 +8,9 @@ public final class Columna {
             INDUSTRIAL = 15, PATIO = 16, LINEA = 17, CEMENTERIO = 18, BICI = 19, ESCALONES = 20, MATORRAL = 21,
             ROCA = 22, PISTA = 23, CEBRA = 24;
     // objetos
-    public static final int FAROLA = 1, ARBOL = 2, BANCO = 3, PUERTA = 4, ESCALERA = 5, ARCO = 6;
+    public static final int FAROLA = 1, ARBOL = 2, BANCO = 3, PUERTA = 4, ESCALERA = 5, ARCO = 6, CARRIL = 7, CATENARIA = 8;
+    /** En los planos de túnel y puente: vía con carriles. */
+    public static final int VIA_TREN = 25;
     // materiales de fachada
     public static final int GRANITO = 0, LADRILLO = 1, GOTELE = 2, HORMIGON = 3, TERRACOTA = 4, CRISTAL = 5,
             INDUS = 6, CALENA = 7, MADERA = 8;
@@ -21,6 +23,8 @@ public final class Columna {
     public float mezcla;
     public int suelo, alto, mat, tejado, obj, dir;
     public boolean teja, nave, borde, moderna;
+    /** Suelo del túnel o tablero del puente (-1 = no hay) y su tipo (código de suelo; bit 0x40 = barandilla, 0x80 = pilar). */
+    public int tunel, tunelTipo, puente, puenteTipo;
 
     public void limpiar() {
         activa = false;
@@ -29,5 +33,7 @@ public final class Columna {
         suelo = CAMPO;
         alto = mat = tejado = obj = dir = 0;
         teja = nave = borde = moderna = false;
+        tunel = puente = -1;
+        tunelTipo = puenteTipo = 0;
     }
 }

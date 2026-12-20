@@ -26,7 +26,8 @@ public final class MapaAvila implements Mapa {
 
     private volatile boolean leido;
     private boolean hay;
-    private int x0, z0, ancho, alto;
+    private int x0, z0, ancho, alto, planos = 6;
+    private final Map<Long, String> rotulos = new java.util.HashMap<>();
     private final Map<Long, byte[]> teselas = new ConcurrentHashMap<>();
 
     private MapaAvila() {}
@@ -46,12 +47,35 @@ public final class MapaAvila implements Mapa {
                 z0 = Integer.parseInt(p[1]);
                 ancho = Integer.parseInt(p[2]);
                 alto = Integer.parseInt(p[3]);
+                if (p.length > 5) planos = Integer.parseInt(p[5]);
                 hay = true;
             }
         } catch (Exception e) {
             GuerraMod.LOGGER.warn("No se pudo leer el mapa de Ávila: {}", e.toString());
         }
+        try (InputStream in = abrir("nombres.txt")) {
+            if (in != null) {
+                for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
+                    int bar = l.indexOf('|');
+                    if (bar < 0) continue;
+                    String[] p = l.substring(0, bar).trim().split(" ");
+                    rotulos.put(clave(Integer.parseInt(p[0]), Integer.parseInt(p[1])), l.substring(bar + 1).trim());
+                }
+            }
+        } catch (Exception e) {
+            GuerraMod.LOGGER.warn("No se pudieron leer los rótulos de Ávila: {}", e.toString());
+        }
         leido = true;
+    }
+
+    private static long clave(int x, int z) {
+        return ((long) x << 32) ^ (z & 0xffffffffL);
+    }
+
+    @Override
+    public String rotulo(int x, int z) {
+        leerInfo();
+        return rotulos.get(clave(x, z));
     }
 
     private static InputStream abrir(String nombre) throws IOException {
@@ -75,15 +99,15 @@ public final class MapaAvila implements Mapa {
         return t;
     }
 
-    private static byte[] cargar(int tx, int tz) {
+    private byte[] cargar(int tx, int tz) {
         try (InputStream in = abrir("t_" + tx + "_" + tz + ".bin")) {
             if (in == null) return VACIA;
-            ByteArrayOutputStream buf = new ByteArrayOutputStream(6 * P);
+            ByteArrayOutputStream buf = new ByteArrayOutputStream(planos * P);
             try (GZIPInputStream gz = new GZIPInputStream(in, 65536)) {
                 gz.transferTo(buf);
             }
             byte[] d = buf.toByteArray();
-            if (d.length < 6 * P) return VACIA;
+            if (d.length < planos * P) return VACIA;
             for (int f = 0; f < T; f++) { // la altura viene codificada como diferencias a lo largo de cada fila
                 int i = f * T, v = d[i] & 255;
                 for (int c = 1; c < T; c++) {
@@ -128,5 +152,16 @@ public final class MapaAvila implements Mapa {
         int o = t[5 * P + i] & 255;
         c.obj = o & 15;
         c.dir = (o >> 4) & 3;
+        if (planos >= 10) {
+            int tv = t[6 * P + i] & 255, pv = t[8 * P + i] & 255;
+            if (tv > 0) {
+                c.tunel = BASE_Y + tv - 1;
+                c.tunelTipo = t[7 * P + i] & 255;
+            }
+            if (pv > 0) {
+                c.puente = BASE_Y + pv - 1;
+                c.puenteTipo = t[9 * P + i] & 255;
+            }
+        }
     }
 }

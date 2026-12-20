@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Dependencias
-        run: pip install numpy pillow scipy osmium
+        run: pip install numpy pillow scipy osmium pyproj
       - name: Descargar OpenStreetMap y relieve de Ávila
         run: python herramientas/avila/descargar.py /tmp/avila
       - name: Convertir a bloques (1 bloque = 1 metro)

@@ -226,6 +226,109 @@ def relieve(z=15):
     print("Relieve: %dx%d px, %.0f–%.0f m" % (ancho, alto, mosaico.min(), mosaico.max()), flush=True)
 
 
+# ---------------------------------------------------------------- Catastro (edificios con sus plantas)
+def catastro():
+    """Edificios INSPIRE del Catastro de Ávila: huella exacta, plantas de cada parte, uso, viviendas y año."""
+    import re
+    import zipfile
+    import xml.etree.ElementTree as ET
+    from pyproj import Transformer
+    atom = None
+    for url in ("https://www.catastro.hacienda.gob.es/INSPIRE/buildings/05/ES.SDGC.bu.atom_05.xml",
+                "http://www.catastro.hacienda.gob.es/INSPIRE/buildings/05/ES.SDGC.bu.atom_05.xml",
+                "https://www.catastro.hacienda.gob.es/INSPIRE/buildings/05/ES.SDGC.BU.atom_05.xml"):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r:
+                atom = r.read().decode("utf-8", "replace")
+            break
+        except Exception as ex:  # noqa: BLE001
+            print("  ATOM", url, "falló:", ex, flush=True)
+    if not atom:
+        raise RuntimeError("sin ATOM del Catastro")
+    enlaces = re.findall(r'href="([^"]+\.zip)"', atom)
+    zipurl = next((u for u in enlaces if re.search(r"/\d{5}-AVILA/", u, re.I)), None)
+    if not zipurl:
+        raise RuntimeError("no encuentro Ávila en el ATOM: " + ", ".join(enlaces[:5]))
+    print("Catastro:", zipurl, flush=True)
+    ruta = os.path.join(SALIDA, "catastro.zip")
+    with urllib.request.urlopen(urllib.request.Request(zipurl, headers=UA), timeout=600) as r, open(ruta, "wb") as f:
+        f.write(r.read())
+    tr = {}
+
+    def a_ll(texto, srs):
+        if srs not in tr:
+            tr[srs] = Transformer.from_crs(srs, "EPSG:4326", always_xy=True)
+        v = [float(x) for x in texto.split()]
+        xs, ys = v[0::2], v[1::2]
+        lon, lat = tr[srs].transform(xs, ys)
+        return [[round(a, 7), round(b, 7)] for a, b in zip(lon, lat)]
+
+    def srs_de(el):
+        for e in el.iter():
+            s = e.get("srsName")
+            if s:
+                m = re.search(r"(\d{4,5})$", s)
+                if m:
+                    return "EPSG:" + m.group(1)
+        return "EPSG:25830"
+
+    def texto(el, nombre):
+        for e in el.iter():
+            if e.tag.split("}")[-1] == nombre and e.text and e.text.strip():
+                return e.text.strip()
+        return None
+
+    def anillos(el, srs):
+        ext, inn = [], []
+        for e in el.iter():
+            t = e.tag.split("}")[-1]
+            if t in ("exterior", "interior"):
+                for q in e.iter():
+                    if q.tag.split("}")[-1] == "posList" and q.text:
+                        (ext if t == "exterior" else inn).append(a_ll(q.text, srs))
+        return ext, inn
+
+    def dentro_anillos(ext):
+        return any(dentro(lon, lat) for r in ext for lon, lat in r[::4])
+
+    datos = {"edificios": [], "partes": [], "otras": []}
+    with zipfile.ZipFile(ruta) as z:
+        for nombre in z.namelist():
+            low = nombre.lower()
+            if not low.endswith(".gml"):
+                continue
+            tipo = "partes" if "buildingpart" in low else "otras" if "otherconstruction" in low else "edificios" if "building" in low else None
+            if not tipo:
+                continue
+            etiqueta = {"partes": "BuildingPart", "otras": "OtherConstruction", "edificios": "Building"}[tipo]
+            with z.open(nombre) as f:
+                for _, el in ET.iterparse(f, events=("end",)):
+                    if el.tag.split("}")[-1] != etiqueta:
+                        continue
+                    srs = srs_de(el)
+                    ext, inn = anillos(el, srs)
+                    if ext and dentro_anillos(ext):
+                        d = {"id": texto(el, "localId"), "ext": ext, "int": inn}
+                        if tipo == "edificios":
+                            d.update(uso=texto(el, "currentUse"), viv=texto(el, "numberOfDwellings"),
+                                     anio=(texto(el, "beginning") or "")[:4], estado=texto(el, "conditionOfConstruction"))
+                        elif tipo == "partes":
+                            d.update(plantas=texto(el, "numberOfFloorsAboveGround"))
+                        else:
+                            d.update(tipo=texto(el, "constructionNature"))
+                        datos[tipo].append(d)
+                    el.clear()
+    os.remove(ruta)
+    with open(os.path.join(SALIDA, "catastro.json"), "w", encoding="utf-8") as f:
+        json.dump(datos, f)
+    print("Catastro: %d edificios, %d partes, %d otras construcciones" % (
+        len(datos["edificios"]), len(datos["partes"]), len(datos["otras"])), flush=True)
+
+
 if __name__ == "__main__":
     relieve()
     osm()
+    try:
+        catastro()
+    except Exception as ex:  # noqa: BLE001
+        print("Catastro no disponible (%s): se usan los edificios de OpenStreetMap" % ex, flush=True)

@@ -26,7 +26,8 @@ print("Rejilla: origen (%d, %d), %d x %d bloques" % (X0, Z0, AN, AL), flush=True
 # ---- códigos (deben coincidir con MapaAvila.java / PintorCiudad.java) ----
 (CAMPO, CALLE, ACERA, EMPEDRADO, PLAZA, PARQUE, AGUA, BOSQUE, CULTIVO, VIA, APARC, TIERRA, DEPORTE, MURALLA,
  EDIFICIO, INDUSTRIAL, PATIO, LINEA, CEMENTERIO, BICI, ESCALONES, MATORRAL, ROCA, PISTA) = range(24)
-FAROLA, ARBOL, BANCO, PUERTA, ESCALERA, ARCO = 1, 2, 3, 4, 5, 6
+FAROLA, ARBOL, BANCO, PUERTA, ESCALERA, ARCO, CARRIL, CATENARIA = 1, 2, 3, 4, 5, 6, 7, 8
+VIA_TREN = 25  # solo en los planos de túnel y puente: vía con carriles
 GRANITO, LADRILLO, GOTELE, HORMIGON, TERRACOTA, CRISTAL, INDUS, CALENA, MADERA = range(9)
 PLANO, TEJA = 0, 1
 
@@ -34,6 +35,11 @@ suelo = np.full((AL, AN), CAMPO, np.uint8)
 ids = np.zeros((AL, AN), np.int32)
 obj = np.zeros((AL, AN), np.uint8)
 vial = np.zeros((AL, AN), bool)
+tunel_m = np.zeros((AL, AN), np.float32)   # cota del suelo del túnel (m), 0 = no hay
+tunel_t = np.zeros((AL, AN), np.uint8)
+puente_m = np.zeros((AL, AN), np.float32)  # cota del tablero del puente (m), 0 = no hay
+puente_t = np.zeros((AL, AN), np.uint8)
+carril = np.zeros((AL, AN), bool)
 muralla_alto = np.zeros((AL, AN), np.uint8)
 
 
@@ -186,7 +192,60 @@ def tags(el):
 
 def bajo_tierra(t):
     capa = num(t.get("layer"))
-    return (capa is not None and capa < 0) or t.get("tunnel") in ("yes", "culvert") or t.get("location") == "underground"
+    return (capa is not None and capa < 0) or t.get("tunnel") not in (None, "no") or t.get("location") == "underground"
+
+
+def es_puente(t):
+    return t.get("bridge") not in (None, "no") or t.get("man_made") == "bridge"
+
+
+def linea4(pts):
+    """Celdas de una línea con conectividad 4 (para que los carriles enlacen)."""
+    celdas = []
+    for (xa, za), (xb, zb) in zip(pts, pts[1:]):
+        x, z = int(math.floor(xa)), int(math.floor(za))
+        x1, z1 = int(math.floor(xb)), int(math.floor(zb))
+        dx, dz = abs(x1 - x), abs(z1 - z)
+        sx, sz = (1 if x1 > x else -1), (1 if z1 > z else -1)
+        err = dx - dz
+        celdas.append((x, z))
+        while (x, z) != (x1, z1):
+            e2 = 2 * err
+            if e2 > -dz:
+                err -= dz
+                x += sx
+                celdas.append((x, z))
+                if (x, z) == (x1, z1):
+                    break
+            if e2 < dx:
+                err += dx
+                z += sz
+                celdas.append((x, z))
+    return celdas
+
+
+def recorrer(pts, paso=1.0):
+    """Puntos cada «paso» metros a lo largo de la línea: (x, z, fracción recorrida, dirección x, dirección z)."""
+    tramos = [(a, b, math.hypot(b[0] - a[0], b[1] - a[1])) for a, b in zip(pts, pts[1:])]
+    total = sum(L for _, _, L in tramos) or 1.0
+    hecho = 0.0
+    for (xa, za), (xb, zb), L in tramos:
+        if L < 1e-6:
+            continue
+        ux, uz = (xb - xa) / L, (zb - za) / L
+        d = 0.0
+        while d < L:
+            yield xa + ux * d, za + uz * d, (hecho + d) / total, ux, uz
+            d += paso
+        hecho += L
+    xb, zb = pts[-1]
+    yield xb, zb, 1.0, 0.0, 0.0
+
+
+def cota(x, z):
+    i = min(AL - 1, max(0, int(z)))
+    j = min(AN - 1, max(0, int(x)))
+    return float(DEM[i, j])
 
 
 # ---------------------------------------------------------------- relieve
@@ -322,7 +381,7 @@ for el in ELEMENTOS:
 for el in ELEMENTOS:
     t = tags(el)
     if el["type"] == "way" and t.get("railway") in ("rail", "light_rail", "siding", "spur", "yard") and el.get("geometry") \
-            and not bajo_tierra(t):
+            and not bajo_tierra(t) and not es_puente(t):
         pintar(suelo, mascara_linea(puntos(el["geometry"]), 4), VIA)
 
 # ---------------------------------------------------------------- calles
@@ -340,7 +399,8 @@ vias = []
 for el in ELEMENTOS:
     t = tags(el)
     h = t.get("highway")
-    if el["type"] != "way" or h not in ANCHO or not el.get("geometry") or bajo_tierra(t) or t.get("area") == "yes":
+    if el["type"] != "way" or h not in ANCHO or not el.get("geometry") or bajo_tierra(t) or t.get("area") == "yes" \
+            or es_puente(t):
         continue
     vias.append((el, h, t))
 
@@ -527,6 +587,98 @@ for el in ELEMENTOS:
     elif "building:part" in t and t["building:part"] not in ("no", "roof") and es_area(el):
         partes.append(el)
 
+ruta_cat = os.path.join(ENTRADA, "catastro.json")
+CATASTRO = json.load(open(ruta_cat, encoding="utf-8")) if os.path.exists(ruta_cat) else None
+ESPECIAL = RELIGIOSO | HISTORICO | {"tower", "cathedral"}
+
+
+def nuevo_id(a, m_, estilo, nave, padre=None):
+    bid = len(p_alto)
+    p_alto.append(int(max(3, min(150, a))))
+    p_mat.append(m_ | (estilo << 4) | (int(nave) << 6))
+    p_padre.append(bid if padre is None else padre)
+    return bid
+
+
+def poligono_ll(ext, inn):
+    return mascara_poligono([[px(lon, lat) for lon, lat in r] for r in ext], [[px(lon, lat) for lon, lat in r] for r in inn])
+
+
+n_cat = n_partes = n_osm = 0
+if CATASTRO:
+    # 1) Catastro: huella exacta de cada edificio y plantas reales de cada parte
+    uso_de = {}
+    ref_bid = {}
+    for e in CATASTRO["edificios"]:
+        m = poligono_ll(e["ext"], e["int"])
+        if m is None:
+            continue
+        sl, k = m
+        casco = bool((dentro[sl] & k).any())
+        uso = (e.get("uso") or "1_residential").lower()
+        viv = int(num(e.get("viv")) or 0)
+        anio = int(num(e.get("anio")) or 1980)
+        r = azar("cat", e.get("id"))
+        if casco or anio < 1900:
+            mt, est, nave = eleccion(r, [(GRANITO, .6), (CALENA, .2), (GOTELE, .2)]), TEJA, False
+        elif uso.startswith("1"):
+            if viv <= 1:  # chalé o casa unifamiliar
+                mt, est, nave = eleccion(r, [(GOTELE, .45), (LADRILLO, .3), (CALENA, .15), (GRANITO, .1)]), TEJA, False
+            else:  # bloque de pisos (el tejado se decide por la altura de cada parte)
+                mt, est, nave = eleccion(r, [(LADRILLO, .45), (GOTELE, .25), (TERRACOTA, .15), (HORMIGON, .1), (CALENA, .05)]), -1, False
+        elif uso.startswith("3"):
+            mt, est, nave = INDUS, PLANO, True
+        elif uso.startswith("2"):
+            mt, est, nave = eleccion(r, [(LADRILLO, .6), (MADERA, .4)]), TEJA, True
+        elif uso.startswith("4_1"):
+            mt, est, nave = eleccion(r, [(CRISTAL, .5), (HORMIGON, .3), (LADRILLO, .2)]), PLANO, False
+        elif uso.startswith("4_2"):
+            mt, est, nave = eleccion(r, [(HORMIGON, .6), (LADRILLO, .4)]), PLANO, True
+        else:
+            mt, est, nave = eleccion(r, [(LADRILLO, .5), (HORMIGON, .35), (GOTELE, .15)]), PLANO, False
+        if (e.get("estado") or "").lower() in ("ruin", "ruina"):
+            mt, est = LADRILLO, PLANO
+        bid = nuevo_id(4, mt, max(est, 0), nave)
+        uso_de[bid] = est
+        ref_bid[(e.get("id") or "")[:14]] = bid
+        pintar(ids, m, bid)
+        n_cat += 1
+    con_partes = set()
+    for q in CATASTRO["partes"]:
+        pl = int(num(q.get("plantas")) or 0)
+        if pl < 1:
+            continue
+        padre = ref_bid.get((q.get("id") or "")[:14])
+        m = poligono_ll(q["ext"], q["int"])
+        if m is None:
+            continue
+        sl, k = m
+        if padre is None:
+            debajo = ids[sl][k]
+            debajo = debajo[debajo > 0]
+            if debajo.size == 0:
+                continue
+            padre = int(np.bincount(debajo).argmax())
+        a = pl * 3 + 1
+        est = uso_de.get(padre, 0)
+        if est < 0:
+            est = PLANO if pl >= 5 and azar("p", q.get("id")) < .75 or azar("p2", q.get("id")) < .35 else TEJA
+        bid = nuevo_id(a, p_mat[padre] & 15, est, (p_mat[padre] >> 6) & 1, padre)
+        pintar(ids, m, bid, solo=(ids > 0))
+        con_partes.add(padre)
+        n_partes += 1
+    # lo que queda de la huella sin ninguna parte encima son patios interiores
+    huella = np.array([(b in con_partes) for b in range(len(p_alto))])
+    patio = huella[ids] & (ids > 0)
+    ids[patio] = 0
+    suelo[patio] = PATIO
+    # piscinas
+    for o in CATASTRO.get("otras", []):
+        if "pool" in (o.get("tipo") or "").lower():
+            pintar(suelo, poligono_ll(o["ext"], o["int"]), AGUA)
+    print("Catastro: %d edificios, %d partes con plantas" % (n_cat, n_partes), flush=True)
+
+# 2) OpenStreetMap: monumentos (catedral, iglesias, torres) y edificios que faltan en el Catastro
 for el in edificios:
     t = tags(el)
     b = t["building"]
@@ -538,32 +690,36 @@ for el in edificios:
     if es_torre(t) and (cerca_muro[sl] & k).any():
         continue  # ya es un cubo de la muralla
     a = alto_de(t, b, casco)
-    mat, estilo, nave = material_de(t, b, casco, a, azar(el["type"], el["id"]))
-    bid = len(p_alto)
-    p_alto.append(a)
-    p_mat.append(mat | (estilo << 4) | (int(nave) << 6))
-    p_padre.append(bid)
-    pintar(ids, m, bid)
-
-for el in partes:
-    t = tags(el)
-    if num(t.get("height")) is None and (num(t.get("building:levels")) or 0) < 1:
-        continue
-    m = mascara_area(el)
-    if m is None:
-        continue
-    sl, k = m
+    mat_, estilo, nave = material_de(t, b, casco, a, azar(el["type"], el["id"]))
     debajo = ids[sl][k]
-    debajo = debajo[debajo > 0]
-    if debajo.size == 0:
+    cubierto = (debajo > 0).mean() if debajo.size else 0
+    if CATASTRO and cubierto > 0.3:
+        especial = b in ESPECIAL or t.get("amenity") == "place_of_worship" or "historic" in t or "height" in t
+        if especial:  # el Catastro no sabe que es una iglesia: se sube su altura y se hace de granito
+            for bid in set(debajo[debajo > 0].tolist()):
+                p_alto[bid] = max(p_alto[bid], a)
+                p_mat[bid] = mat_ | (estilo << 4) | (int(nave) << 6)
         continue
-    padre = int(np.bincount(debajo).argmax())
-    bid = len(p_alto)
-    p_alto.append(alto_de(t, "yes", False))
-    p_mat.append(p_mat[padre])
-    p_padre.append(padre)
-    pintar(ids, m, bid, solo=(ids > 0))
-print("Edificios: %d (+%d partes)" % (len(edificios), len(partes)), flush=True)
+    pintar(ids, m, nuevo_id(a, mat_, estilo, nave), solo=(ids == 0) if CATASTRO else None)
+    n_osm += 1
+
+if not CATASTRO:
+    for el in partes:
+        t = tags(el)
+        if num(t.get("height")) is None and (num(t.get("building:levels")) or 0) < 1:
+            continue
+        m = mascara_area(el)
+        if m is None:
+            continue
+        sl, k = m
+        debajo = ids[sl][k]
+        debajo = debajo[debajo > 0]
+        if debajo.size == 0:
+            continue
+        padre = int(np.bincount(debajo).argmax())
+        pintar(ids, m, nuevo_id(alto_de(t, "yes", False), p_mat[padre] & 15, (p_mat[padre] >> 4) & 3, (p_mat[padre] >> 6) & 1, padre),
+               solo=(ids > 0))
+print("Edificios de OpenStreetMap añadidos: %d" % n_osm, flush=True)
 
 p_alto = np.array(p_alto, np.int32)
 p_mat = np.array(p_mat, np.int32)
@@ -655,7 +811,7 @@ for i, sl in enumerate(objetos):
 print("Puertas: %d · escaleras: %d" % (n_puertas, n_escaleras), flush=True)
 obj[puertas_muralla] = ARCO
 
-# ---------------------------------------------------------------- farolas, árboles y bancos
+# ---------------------------------------------------------------- túneles, puentes y vías del tren
 def poner(x, z, o, validos):
     i, j = int(z), int(x)
     if 0 <= i < AL and 0 <= j < AN and obj[i, j] == 0 and suelo[i, j] in validos:
@@ -664,6 +820,73 @@ def poner(x, z, o, validos):
     return False
 
 
+def estampar(arr_m, arr_t, x, z, radio, valor_m, tipo):
+    r = int(math.ceil(radio)) + 1
+    i0, i1 = max(0, int(z) - r), min(AL, int(z) + r + 1)
+    j0, j1 = max(0, int(x) - r), min(AN, int(x) + r + 1)
+    if i0 >= i1 or j0 >= j1:
+        return
+    yy, xx = np.ogrid[i0:i1, j0:j1]
+    m = (xx + 0.5 - x) ** 2 + (yy + 0.5 - z) ** 2 <= max(radio, 0.7) ** 2
+    sm, st = arr_m[i0:i1, j0:j1], arr_t[i0:i1, j0:j1]
+    m &= sm == 0
+    sm[m] = valor_m
+    st[m] = tipo
+
+
+RIELES = ("rail", "light_rail", "siding", "spur", "yard", "narrow_gauge", "subway")
+n_tun = n_pue = n_rail = 0
+for el in ELEMENTOS:
+    t = tags(el)
+    if el["type"] != "way" or not el.get("geometry"):
+        continue
+    es_rail = t.get("railway") in RIELES
+    h = t.get("highway")
+    if not es_rail and h not in ANCHO:
+        continue
+    pts = puntos(el["geometry"])
+    if len(pts) < 2:
+        continue
+    tun, pue = t.get("tunnel") not in (None, "no"), es_puente(t)
+    if not (tun or pue):
+        if es_rail and t.get("railway") != "subway":
+            for cx, cz in linea4(pts):
+                if 0 <= cz < AL and 0 <= cx < AN:
+                    carril[cz, cx] = True
+            for x, z, f, ux, uz in recorrer(pts, 55.0):
+                poner(x - uz * 3.2, z + ux * 3.2, CATENARIA, (VIA, CAMPO, MATORRAL, TIERRA)) if 0 < f < 1 else None
+            n_rail += 1
+        continue
+    w = num(t.get("width")) or (4 if es_rail else ANCHO[h] + (4 if h in CON_ACERA else 0))
+    tipo = VIA if es_rail else (EMPEDRADO if h in ("footway", "pedestrian", "steps", "path", "living_street", "cycleway") else CALLE)
+    za, zb = cota(*pts[0]), cota(*pts[-1])
+    if tun:
+        pasaje = t.get("tunnel") == "building_passage" or t.get("covered") == "yes"
+        for x, z, f, _, _ in recorrer(pts):
+            estampar(tunel_m, tunel_t, x, z, w / 2, -5.0 if pasaje else za + (zb - za) * f, tipo)
+        n_tun += 1
+    else:
+        for x, z, f, _, _ in recorrer(pts):
+            estampar(puente_m, puente_t, x, z, w / 2, za + (zb - za) * f, tipo)
+        for x, z, f, _, _ in recorrer(pts, 14.0):
+            if 0.05 < f < 0.95 and 0 <= int(z) < AL and 0 <= int(x) < AN:
+                puente_t[int(z), int(x)] |= 0x80
+        n_pue += 1
+    if es_rail:
+        destino = tunel_t if tun else puente_t
+        for cx, cz in linea4(pts):
+            if 0 <= cz < AL and 0 <= cx < AN:
+                destino[cz, cx] = (destino[cz, cx] & 0xC0) | VIA_TREN
+hay_p = puente_m != 0
+borde_p = np.zeros_like(hay_p)
+for d in range(4):
+    borde_p |= hay_p & ~vecino(hay_p, d, False)
+puente_t[borde_p] |= 0x40
+obj[carril & (suelo == VIA) & (obj == 0)] = CARRIL
+print("Vías de tren: %d tramos (%d celdas de carril) · túneles y pasajes: %d · puentes: %d" % (
+    n_rail, int((obj == CARRIL).sum()), n_tun, n_pue), flush=True)
+
+# ---------------------------------------------------------------- farolas, árboles y bancos
 ANDABLE = (ACERA, PLAZA, EMPEDRADO, PARQUE, CAMPO, PATIO, APARC, TIERRA)
 n_far = 0
 for el, h, t in vias:
@@ -709,12 +932,56 @@ for el in ELEMENTOS:
             acum -= L
 print("Farolas:", n_far, flush=True)
 
+# ---------------------------------------------------------------- rótulos de comercios, fábricas y monumentos
+from scipy.spatial import cKDTree  # noqa: E402
+
+puertas = np.argwhere((obj & 15) == PUERTA)
+rotulos = {}
+CON_NOMBRE = ("shop", "amenity", "office", "tourism", "craft", "industrial", "historic", "leisure", "healthcare",
+              "building", "railway", "man_made", "landuse")
+if len(puertas):
+    arbol_p = cKDTree(puertas[:, ::-1] + 0.5)
+    for el in ELEMENTOS:
+        t = tags(el)
+        nm = t.get("name") or t.get("brand")
+        if not nm or "highway" in t or not any(k in t for k in CON_NOMBRE) or t.get("amenity") in ("bench", "parking", "waste_basket"):
+            continue
+        if el["type"] == "node":
+            x, z = px(el["lon"], el["lat"])
+        else:
+            g = el.get("geometry") or next((m.get("geometry") for m in el.get("members", []) if m.get("geometry")), None)
+            if not g:
+                continue
+            pp = puntos(g)
+            x, z = sum(a for a, _ in pp) / len(pp), sum(b for _, b in pp) / len(pp)
+        d, i = arbol_p.query((x, z))
+        lim = 120 if t.get("landuse") == "industrial" or "industrial" in t else 35
+        if d > lim:
+            continue
+        pz, pxx = puertas[i]
+        prio = 3 if ("brand" in t or "shop" in t) else 2 if ("industrial" in t or t.get("landuse") == "industrial" or "office" in t) else 1
+        if (pxx, pz) in rotulos and rotulos[(pxx, pz)][0] >= prio:
+            continue
+        rotulos[(pxx, pz)] = (prio, nm.replace("|", " ").replace("\n", " "), int((obj[pz, pxx] >> 4) & 3))
+with open(os.path.join(SALIDA, "nombres.txt"), "w", encoding="utf-8") as f:
+    for (pxx, pz), (_, nm, d) in rotulos.items():
+        f.write("%d %d %d|%s\n" % (X0 + pxx, Z0 + pz, d, nm))
+print("Rótulos: %d" % len(rotulos), flush=True)
+for el in ELEMENTOS:
+    t = tags(el)
+    n = (t.get("name", "") + " " + t.get("brand", "")).lower()
+    if any(k in n for k in ("nissan", "mercadona", "renfe", "estación", "catedral", "lidl", "carrefour")):
+        print("  lugar:", el["type"], t.get("name") or t.get("brand"), t.get("shop") or t.get("landuse") or t.get("building") or t.get("railway"), flush=True)
+
 # ---------------------------------------------------------------- escritura
 os.makedirs(SALIDA, exist_ok=True)
 for f in os.listdir(SALIDA):
     if f.startswith("t_") and f.endswith(".bin"):
         os.remove(os.path.join(SALIDA, f))
 alto8 = np.clip(alto, 0, 255).astype(np.uint8)
+tun_v = np.where(tunel_m == -5.0, ALT.astype(np.int32) + 1, np.clip(np.round(tunel_m - emin) + 1, 1, 255)) * (tunel_m != 0)
+tun_v = tun_v.astype(np.uint8)
+pue_v = (np.clip(np.round(puente_m - emin) + 1, 1, 255) * (puente_m != 0)).astype(np.uint8)
 mat8 = (mat & 255).astype(np.uint8)
 total = 0
 for ti in range(AL // TESELA):
@@ -726,13 +993,14 @@ for ti in range(AL // TESELA):
         delta[:, 0] = e[:, 0]
         delta[:, 1:] = e[:, 1:] - e[:, :-1]
         cuerpo = b"".join(a.tobytes() for a in (
-            (delta & 255).astype(np.uint8), suelo[zs, xs], alto8[zs, xs], mat8[zs, xs], tejado[zs, xs], obj[zs, xs]))
+            (delta & 255).astype(np.uint8), suelo[zs, xs], alto8[zs, xs], mat8[zs, xs], tejado[zs, xs], obj[zs, xs],
+            tun_v[zs, xs], tunel_t[zs, xs], pue_v[zs, xs], puente_t[zs, xs]))
         datos = gzip.compress(cuerpo, 9)
         total += len(datos)
         with open(os.path.join(SALIDA, "t_%d_%d.bin" % (X0 // TESELA + tj, Z0 // TESELA + ti)), "wb") as f:
             f.write(datos)
 with open(os.path.join(SALIDA, "info.txt"), "w") as f:
-    f.write("%d %d %d %d %d\n" % (X0, Z0, AN, AL, int(round(emin))))
+    f.write("%d %d %d %d %d 10\n" % (X0, Z0, AN, AL, int(round(emin))))
 print("Teselas: %d · %.1f MB" % ((AL // TESELA) * (AN // TESELA), total / 1e6), flush=True)
 
 # ---------------------------------------------------------------- vista previa
@@ -752,6 +1020,9 @@ ed = hay[..., None]
 tono = np.clip(alto / 40.0, 0, 1)[..., None]
 img = np.where(ed, np.array([235, 210, 190]) * (1 - tono) + np.array([120, 70, 60]) * tono, img)
 img = np.where(borde[..., None] & ed, img * 0.6, img)
+img[puente_m != 0] = (90, 90, 95)
+img[(tunel_m != 0) & ~hay] = img[(tunel_m != 0) & ~hay] * 0.5 + np.array([120, 0, 160]) * 0.5
+img[(obj & 15) == CARRIL] = (20, 20, 20)
 img[(obj & 15) == FAROLA] = (255, 230, 0)
 img[(obj & 15) == PUERTA] = (255, 0, 255)
 img = np.clip(img, 0, 255).astype(np.uint8)

@@ -77,7 +77,7 @@ public final class PintorCiudad {
                 int g = c.mezcla > 0 ? Math.round(c.y + (natural - c.y) * c.mezcla) : c.y;
                 g = Math.max(minY, Math.min(maxY, g));
                 boolean interior = lx >= 2 && lx <= 13 && lz >= 2 && lz <= 13;
-                columna(l, p, x, z, g, natural, plano, c, interior);
+                columna(l, p, x, z, g, natural, plano, c, interior, mapa, cp);
                 if (lx * 16 + lz == aldeano && c.obj == 0 && (c.suelo == Columna.ACERA || c.suelo == Columna.PLAZA
                         || c.suelo == Columna.EMPEDRADO || c.suelo == Columna.PARQUE)) {
                     aldeano(l, x, g + 1, z);
@@ -102,7 +102,7 @@ public final class PintorCiudad {
     }
 
     private static void columna(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int z, int g, int natural, boolean plano,
-                                Columna c, boolean interior) {
+                                Columna c, boolean interior, Mapa mapa, ChunkPos cp) {
         // despejar lo que sobre (árboles, colinas) en mundos normales
         if (!plano) {
             int tope = l.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
@@ -122,7 +122,7 @@ public final class PintorCiudad {
         }
         switch (c.suelo) {
             case Columna.EDIFICIO -> {
-                if (c.alto > 0) edificio(l, p, x, z, g, c);
+                if (c.alto > 0) edificio(l, p, x, z, g, c, mapa, cp);
             }
             case Columna.MURALLA -> muralla(l, p, x, z, g, c);
             case Columna.CULTIVO -> set(l, p, x, g + 1, z, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, dado(x, z, 5, 8)));
@@ -149,8 +149,117 @@ public final class PintorCiudad {
                 else set(l, p, x, g + 1, z, hoja(Blocks.OAK_LEAVES));
             }
             case Columna.BANCO -> set(l, p, x, g + 1, z, B.BANCO);
+            case Columna.CARRIL -> carril(l, p, x, z, g, mapa);
+            case Columna.CATENARIA -> {
+                for (int k = 1; k <= 7; k++) set(l, p, x, g + k, z, Blocks.IRON_BARS.defaultBlockState());
+                set(l, p, x, g + 8, z, Blocks.CHAIN.defaultBlockState());
+            }
             default -> { }
         }
+        if (c.puente >= 0) puente(l, p, x, z, g, c, mapa);
+        if (c.tunel >= 0) tunel(l, p, x, z, g, c, mapa);
+    }
+
+    // ------------------------------------------------------------------ tren, túneles y puentes
+    private static final Columna VEC = new Columna();
+
+    /** Altura de la base de los carriles de una columna (en el suelo, en un túnel o en un puente), o MIN si no hay vía. */
+    private static int[] basesCarril(Columna k) {
+        int[] r = {Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        if (k.obj == Columna.CARRIL) r[0] = k.y;
+        if (k.tunel >= 0 && (k.tunelTipo & 63) == Columna.VIA_TREN) r[1] = Math.min(k.tunel, k.y);
+        if (k.puente >= 0 && (k.puenteTipo & 63) == Columna.VIA_TREN) r[2] = Math.max(k.puente, k.y);
+        return r;
+    }
+
+    private static void carril(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int z, int base, Mapa mapa) {
+        int[][] off = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}}; // N E S O
+        boolean[] une = new boolean[4];
+        int[] dh = new int[4];
+        synchronized (VEC) {
+            for (int d = 0; d < 4; d++) {
+                mapa.columna(x + off[d][0], z + off[d][1], VEC);
+                for (int b : basesCarril(VEC)) {
+                    if (b != Integer.MIN_VALUE && Math.abs(b - base) <= 1) {
+                        une[d] = true;
+                        dh[d] = b - base;
+                        break;
+                    }
+                }
+            }
+        }
+        boolean ns = une[0] || une[2], eo = une[1] || une[3];
+        net.minecraft.world.level.block.state.properties.RailShape forma;
+        boolean recta = false;
+        if (ns && !eo) {
+            forma = dh[0] == 1 ? net.minecraft.world.level.block.state.properties.RailShape.ASCENDING_NORTH
+                    : dh[2] == 1 ? net.minecraft.world.level.block.state.properties.RailShape.ASCENDING_SOUTH
+                    : net.minecraft.world.level.block.state.properties.RailShape.NORTH_SOUTH;
+            recta = dh[0] != 1 && dh[2] != 1;
+        } else if (eo && !ns) {
+            forma = dh[1] == 1 ? net.minecraft.world.level.block.state.properties.RailShape.ASCENDING_EAST
+                    : dh[3] == 1 ? net.minecraft.world.level.block.state.properties.RailShape.ASCENDING_WEST
+                    : net.minecraft.world.level.block.state.properties.RailShape.EAST_WEST;
+            recta = dh[1] != 1 && dh[3] != 1;
+        } else if (une[0] && une[1]) {
+            forma = net.minecraft.world.level.block.state.properties.RailShape.NORTH_EAST;
+        } else if (une[0] && une[3]) {
+            forma = net.minecraft.world.level.block.state.properties.RailShape.NORTH_WEST;
+        } else if (une[2] && une[1]) {
+            forma = net.minecraft.world.level.block.state.properties.RailShape.SOUTH_EAST;
+        } else if (une[2] && une[3]) {
+            forma = net.minecraft.world.level.block.state.properties.RailShape.SOUTH_WEST;
+        } else {
+            forma = net.minecraft.world.level.block.state.properties.RailShape.NORTH_SOUTH;
+        }
+        if (recta && Math.floorMod(x * 3 + z * 7, 12) == 0) { // carril impulsor para que las vagonetas no se paren
+            set(l, p, x, base, z, Blocks.REDSTONE_BLOCK.defaultBlockState());
+            set(l, p, x, base + 1, z, Blocks.POWERED_RAIL.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.PoweredRailBlock.SHAPE, forma)
+                    .setValue(net.minecraft.world.level.block.PoweredRailBlock.POWERED, true));
+        } else {
+            set(l, p, x, base + 1, z, Blocks.RAIL.defaultBlockState().setValue(net.minecraft.world.level.block.RailBlock.SHAPE, forma));
+        }
+    }
+
+    private static BlockState tablero(int tipo) {
+        return switch (tipo & 63) {
+            case Columna.VIA, Columna.VIA_TREN -> Blocks.GRAVEL.defaultBlockState();
+            case Columna.EMPEDRADO -> B.ADOQUIN;
+            case Columna.ACERA -> B.ACERA;
+            default -> B.ASFALTO;
+        };
+    }
+
+    private static void puente(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int z, int g, Columna c, Mapa mapa) {
+        int t = c.puenteTipo;
+        boolean tren = (t & 63) == Columna.VIA_TREN || (t & 63) == Columna.VIA;
+        int pd = Math.max(c.puente, g);
+        if (pd > g + 1 && (t & 0x80) != 0) {
+            for (int y = g + 1; y < pd; y++) set(l, p, x, y, z, B.HORMIGON); // pilar
+        }
+        set(l, p, x, pd, z, tren && (t & 63) != Columna.VIA_TREN ? B.HORMIGON : tablero(t));
+        if ((t & 0x40) != 0) {
+            set(l, p, x, pd + 1, z, tren ? Blocks.IRON_BARS.defaultBlockState() : Blocks.STONE_BRICK_WALL.defaultBlockState());
+        } else if ((t & 63) == Columna.VIA_TREN) {
+            carril(l, p, x, z, pd, mapa);
+        }
+    }
+
+    private static void tunel(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int z, int g, Columna c, Mapa mapa) {
+        int t = c.tunelTipo;
+        boolean tren = (t & 63) == Columna.VIA_TREN || (t & 63) == Columna.VIA;
+        int ft = Math.min(c.tunel, g);
+        int h = tren ? 6 : 4;
+        int techo = Math.max(g + (c.suelo == Columna.EDIFICIO ? c.alto : 0), ft + h);
+        for (int y = ft + 1; y <= ft + h && y <= techo; y++) set(l, p, x, y, z, AIRE);
+        set(l, p, x, ft, z, tablero(t));
+        boolean cubierto = ft + h < g;
+        if (cubierto) {
+            set(l, p, x, ft + h + 1, z, Blocks.STONE.defaultBlockState());
+            if (Math.floorMod(x * 7 + z * 13, 9) == 0) set(l, p, x, ft + h, z, B.LED);
+        }
+        if ((t & 63) == Columna.VIA_TREN) carril(l, p, x, z, ft, mapa);
     }
 
     private static BlockState subsuelo(int suelo) {
@@ -200,7 +309,7 @@ public final class PintorCiudad {
         };
     }
 
-    private static void edificio(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int z, int g, Columna c) {
+    private static void edificio(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int z, int g, Columna c, Mapa mapa, ChunkPos cp) {
         int a = c.alto;
         BlockState muro = muro(c.mat);
         BlockState suelo = c.mat == Columna.INDUS || c.mat == Columna.HORMIGON ? B.GRES : B.PARQUET;
@@ -225,10 +334,44 @@ public final class PintorCiudad {
             }
             set(l, p, x, g + k, z, s);
         }
+        if (c.obj == Columna.PUERTA && a >= 4) rotulo(l, p, x, z, g, c.dir, mapa.rotulo(x, z), cp);
         if (c.teja) {
             for (int j = 1; j <= c.tejado; j++) set(l, p, x, g + a + j, z, B.TEJA);
         } else if (c.borde && a >= 4) {
             set(l, p, x, g + a + 1, z, muro);
+        }
+    }
+
+    /** Rótulo luminoso con el nombre del comercio, fábrica o monumento, encima de la puerta. */
+    private static void rotulo(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int z, int g, int dir, String texto, ChunkPos cp) {
+        if (texto == null || texto.isBlank()) return;
+        Direction d = DIRS[dir];
+        int sx = x + d.getStepX(), sz = z + d.getStepZ();
+        if (sx < cp.getMinBlockX() || sx > cp.getMaxBlockX() || sz < cp.getMinBlockZ() || sz > cp.getMaxBlockZ()) return;
+        BlockPos pos = new BlockPos(sx, g + 3, sz);
+        if (!l.getBlockState(pos).isAir()) return;
+        l.setBlock(pos, Blocks.OAK_WALL_SIGN.defaultBlockState().setValue(net.minecraft.world.level.block.WallSignBlock.FACING, d),
+                Block.UPDATE_CLIENTS);
+        if (l.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.SignBlockEntity s) {
+            java.util.List<String> lineas = new java.util.ArrayList<>();
+            StringBuilder cur = new StringBuilder();
+            for (String w : texto.split(" ")) {
+                if (cur.length() + w.length() + 1 > 15 && cur.length() > 0) {
+                    lineas.add(cur.toString());
+                    cur = new StringBuilder();
+                }
+                if (cur.length() > 0) cur.append(' ');
+                cur.append(w.length() > 15 ? w.substring(0, 15) : w);
+            }
+            if (cur.length() > 0) lineas.add(cur.toString());
+            net.minecraft.world.level.block.entity.SignText st = new net.minecraft.world.level.block.entity.SignText();
+            int ini = lineas.size() >= 4 ? 0 : (4 - lineas.size()) / 2;
+            for (int i = 0; i < Math.min(4, lineas.size()); i++) {
+                st = st.setMessage(ini + i, net.minecraft.network.chat.Component.literal(lineas.get(i)));
+            }
+            st = st.setColor(net.minecraft.world.item.DyeColor.WHITE).setHasGlowingText(true);
+            s.setText(st, true);
+            s.setWaxed(true);
         }
     }
 

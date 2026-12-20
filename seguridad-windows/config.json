@@ -1,0 +1,13 @@
+{
+  "Nivel": "Recomendado",
+  "ModoASR": "Bloquear",
+  "Excluir": [],
+  "Monitor": {
+    "IntervaloSegundos": 60,
+    "UmbralInicioFallido": 5,
+    "VentanaMinutos": 5,
+    "Notificaciones": true,
+    "SeveridadMinimaNotificar": "Media",
+    "Webhook": ""
+  }
+}

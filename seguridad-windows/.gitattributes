@@ -1,0 +1,4 @@
+# Los scripts deben llegar a Windows tal cual: UTF-8 con BOM y fin de línea CRLF
+*.ps1  -text
+*.psm1 -text
+*.bat  -text

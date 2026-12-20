@@ -4,6 +4,7 @@ on:
   push:
     paths-ignore:
       - 'descarga/**'
+      - 'seguridad-windows/**'
   workflow_dispatch:
 
 permissions:

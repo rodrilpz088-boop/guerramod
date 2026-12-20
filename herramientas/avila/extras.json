@@ -1,0 +1,8 @@
+{
+ "_nota": "Lugares que faltan en OpenStreetMap. Se pone su rótulo en la puerta del edificio comercial más grande cercano.",
+ "rotulos": [
+  {"nombre": "MERCADONA", "lat": 40.66222, "lon": -4.67904, "radio": 160, "fuente": "Mercadona Las Hervencias, C/ Jorge Ruiz de Santayana (Open Charge Map)"},
+  {"nombre": "MERCADONA", "lat": 40.65225, "lon": -4.70410, "radio": 160, "fuente": "Mercadona San Nicolás, C/ Abdalá el Rico (Open Charge Map)"},
+  {"nombre": "MERCADONA", "calle": "rio chico", "radio": 220, "fuente": "Mercadona de la calle Río Chico (OCU 2026)"}
+ ]
+}

@@ -609,6 +609,7 @@ if CATASTRO:
     # 1) Catastro: huella exacta de cada edificio y plantas reales de cada parte
     uso_de = {}
     ref_bid = {}
+    USO_BID = {}
     for e in CATASTRO["edificios"]:
         m = poligono_ll(e["ext"], e["int"])
         if m is None:
@@ -640,6 +641,7 @@ if CATASTRO:
             mt, est = LADRILLO, PLANO
         bid = nuevo_id(4, mt, max(est, 0), nave)
         uso_de[bid] = est
+        USO_BID[bid] = uso
         ref_bid[(e.get("id") or "")[:14]] = bid
         pintar(ids, m, bid)
         n_cat += 1
@@ -963,6 +965,43 @@ if len(puertas):
         if (pxx, pz) in rotulos and rotulos[(pxx, pz)][0] >= prio:
             continue
         rotulos[(pxx, pz)] = (prio, nm.replace("|", " ").replace("\n", " "), int((obj[pz, pxx] >> 4) & 3))
+# lugares que faltan en OpenStreetMap (herramientas/avila/extras.json)
+import unicodedata  # noqa: E402
+
+
+def sin_tildes(x):
+    return "".join(c for c in unicodedata.normalize("NFD", x.lower()) if unicodedata.category(c) != "Mn")
+
+
+ruta_extra = os.path.join(os.path.dirname(__file__), "extras.json")
+if os.path.exists(ruta_extra) and len(puertas):
+    tam = np.bincount(ids.ravel())
+    usos = globals().get("USO_BID", {})
+    for ex in json.load(open(ruta_extra, encoding="utf-8")).get("rotulos", []):
+        if "calle" in ex:
+            pts_c = [p for el in ELEMENTOS if el["type"] == "way" and "highway" in tags(el)
+                     and ex["calle"] in sin_tildes(tags(el).get("name", "")) for p in puntos(el["geometry"])]
+            if not pts_c:
+                print("  extra: no encuentro la calle", ex["calle"], flush=True)
+                continue
+            x, z = pts_c[len(pts_c) // 2]
+        else:
+            x, z = px(ex["lon"], ex["lat"])
+        cerca = arbol_p.query_ball_point((x, z), ex.get("radio", 150))
+        mejor, valor = None, -1
+        for i in cerca:
+            pz, pxx = puertas[i]
+            bid = int(ids[pz, pxx])
+            if bid <= 0:
+                continue
+            v = tam[p_padre[bid]] if p_padre[bid] < len(tam) else tam[bid]
+            if str(usos.get(int(p_padre[bid]), "")).startswith("4_2"):
+                v *= 3  # los edificios comerciales del Catastro primero
+            if v > valor:
+                mejor, valor = (pxx, pz), v
+        if mejor:
+            rotulos[mejor] = (9, ex["nombre"], int((obj[mejor[1], mejor[0]] >> 4) & 3))
+            print("  extra:", ex["nombre"], "→", X0 + mejor[0], Z0 + mejor[1], "(" + ex.get("fuente", "") + ")", flush=True)
 with open(os.path.join(SALIDA, "nombres.txt"), "w", encoding="utf-8") as f:
     for (pxx, pz), (_, nm, d) in rotulos.items():
         f.write("%d %d %d|%s\n" % (X0 + pxx, Z0 + pz, d, nm))

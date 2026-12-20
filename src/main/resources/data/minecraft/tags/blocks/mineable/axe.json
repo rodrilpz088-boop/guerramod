@@ -54,8 +54,11 @@
   "guerramod:corona_navidad",
   "guerramod:arbol_navidad",
   "guerramod:senal_riesgo_incendio",
+  "guerramod:saco_boxeo",
   "guerramod:tronco_quemado",
   "guerramod:madera_quemada",
-  "guerramod:tronco_ardiendo"
+  "guerramod:tronco_ardiendo",
+  "guerramod:viga_madera",
+  "guerramod:tablones_podridos"
  ]
 }

@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "guerramod:block/pilar_hormigon"
+  },
+  "axis=z": {
+   "model": "guerramod:block/pilar_hormigon_horizontal",
+   "x": 90
+  },
+  "axis=x": {
+   "model": "guerramod:block/pilar_hormigon_horizontal",
+   "x": 90,
+   "y": 90
+  }
+ }
+}

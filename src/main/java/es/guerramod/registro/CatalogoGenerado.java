@@ -17,6 +17,7 @@ public final class CatalogoGenerado {
         parte3();
         parte4();
         parte5();
+        parte6();
     }
 
     private static void parte0() {
@@ -268,5 +269,16 @@ public final class CatalogoGenerado {
         ModBloques.reg("senal_salida", Categoria.INCENDIOS, () -> new MuebleBlock(Fabrica.luzFija(Fabrica.mueble("plastico"), 9), new double[][]{{2, 5, 15, 14, 11, 16}}, -1, 0, MuebleBlock.Accion.NINGUNA));
         ModBloques.reg("senal_punto_encuentro", Categoria.INCENDIOS, () -> new MuebleBlock(Fabrica.mueble("metal"), new double[][]{{7.5, 0, 7.5, 8.5, 10, 8.5}, {3, 10, 7.5, 13, 16, 8.5}}, -1, 0, MuebleBlock.Accion.NINGUNA));
         ModBloques.reg("senal_riesgo_incendio", Categoria.INCENDIOS, () -> new MuebleBlock(Fabrica.mueble("madera"), new double[][]{{7, 0, 7, 9, 10, 9}, {2, 9, 7.5, 14, 16, 8.5}}, -1, 0, MuebleBlock.Accion.NINGUNA));
+        ModBloques.regAlto("cinta_correr", Categoria.VIDA, () -> new MuebleAltoBlock(Fabrica.mueble("metal"), new double[][]{{2, 0, 0, 14, 3, 16}, {3, 3, 1, 13, 4, 15}, {2, 3, 0, 3, 16, 2}, {13, 3, 0, 14, 16, 2}}, new double[][]{{2, 0, 0, 3, 6, 2}, {13, 0, 0, 14, 6, 2}, {2, 2, 2, 3, 3, 8}, {13, 2, 2, 14, 3, 8}, {2, 5, 0, 14, 9, 3}}, 0, MuebleBlock.Accion.CINTA));
+        ModBloques.regAlto("bicicleta_estatica", Categoria.VIDA, () -> new MuebleAltoBlock(Fabrica.mueble("metal"), new double[][]{{4, 0, 2, 12, 2, 14}, {7, 2, 2, 9, 9, 7}, {7, 2, 7, 9, 12, 9}, {7, 12, 10, 9, 16, 12}, {7, 9, 3, 9, 16, 5}}, new double[][]{{5, 0, 9, 11, 2, 14}, {7, 0, 3, 9, 4, 5}, {3, 3, 3, 13, 5, 5}, {6, 5, 2, 10, 8, 4}}, 0, MuebleBlock.Accion.BICI));
+        ModBloques.regAlto("banco_press", Categoria.VIDA, () -> new MuebleAltoBlock(Fabrica.mueble("metal"), new double[][]{{5, 6, 2, 11, 8, 15}, {7, 0, 3, 9, 6, 5}, {7, 0, 12, 9, 6, 14}, {2, 0, 1, 3, 16, 3}, {13, 0, 1, 14, 16, 3}, {0, 15, 0, 1, 16, 4}, {15, 15, 0, 16, 16, 4}}, new double[][]{{2, 0, 1, 3, 4, 3}, {13, 0, 1, 14, 4, 3}, {0, 2, 1.5, 16, 3, 2.5}, {0, 0, 0, 1, 6, 4}, {15, 0, 0, 16, 6, 4}}, 0, MuebleBlock.Accion.PRESS));
+        ModBloques.reg("rack_mancuernas", Categoria.VIDA, () -> new MuebleBlock(Fabrica.mueble("metal"), new double[][]{{1, 0, 4, 15, 2, 12}, {1, 2, 5, 2, 13, 11}, {14, 2, 5, 15, 13, 11}, {1, 6, 4, 15, 7, 12}, {1, 12, 4, 15, 13, 12}, {3, 7, 6, 7, 9, 10}, {9, 7, 6, 13, 9, 10}, {3, 13, 6, 7, 15, 10}, {9, 13, 6, 13, 15, 10}, {4, 2, 6, 12, 5, 10}}, -1, 0, MuebleBlock.Accion.MANCUERNAS));
+        ModBloques.regAlto("barra_dominadas", Categoria.VIDA, () -> new MuebleAltoBlock(Fabrica.mueble("metal"), new double[][]{{0, 0, 7, 2, 16, 9}, {14, 0, 7, 16, 16, 9}, {0, 0, 3, 2, 1, 13}, {14, 0, 3, 16, 1, 13}}, new double[][]{{0, 0, 7, 2, 14, 9}, {14, 0, 7, 16, 14, 9}, {0, 12, 7.5, 16, 13, 8.5}}, 0, MuebleBlock.Accion.DOMINADAS));
+        ModBloques.reg("maquina_remo", Categoria.VIDA, () -> new MuebleBlock(Fabrica.mueble("metal"), new double[][]{{7, 0, 0, 9, 3, 16}, {5, 3, 7, 11, 5, 11}, {5, 0, 0, 11, 8, 3}, {4, 6, 3, 12, 7, 4}, {5, 3, 13, 11, 4, 16}}, -1, 0, MuebleBlock.Accion.REMO));
+        ModBloques.regAlto("saco_boxeo", Categoria.VIDA, () -> new MuebleAltoBlock(Fabrica.mueble("tela"), new double[][]{{4, 6, 4, 12, 16, 12}, {6, 0, 6, 10, 1, 10}}, new double[][]{{7.5, 10, 7.5, 8.5, 16, 8.5}, {4, 0, 4, 12, 10, 12}}, 0, MuebleBlock.Accion.SACO));
+    }
+
+    private static void parte6() {
+        ModBloques.reg("bascula", Categoria.VIDA, () -> new MuebleBlock(Fabrica.mueble("metal"), new double[][]{{3, 0, 3, 13, 1, 13}, {6, 1, 4, 10, 1.2, 6}}, -1, 0, MuebleBlock.Accion.BASCULA));
     }
 }

@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "item": "minecraft:baked_potato"
+  },
+  {
+   "item": "minecraft:baked_potato"
+  }
+ ],
+ "result": {
+  "item": "guerramod:patatas_fritas",
+  "count": 2
+ }
+}

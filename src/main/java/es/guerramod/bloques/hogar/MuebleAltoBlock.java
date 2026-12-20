@@ -29,7 +29,11 @@ public class MuebleAltoBlock extends MuebleBlock {
     private final VoxelShape[] formasArriba;
 
     public MuebleAltoBlock(Properties p, double[][] abajo, double[][] arriba, int huecos) {
-        super(p, abajo, -1, huecos, Accion.NINGUNA);
+        this(p, abajo, arriba, huecos, Accion.NINGUNA);
+    }
+
+    public MuebleAltoBlock(Properties p, double[][] abajo, double[][] arriba, int huecos, Accion accion) {
+        super(p, abajo, -1, huecos, accion);
         this.formasArriba = Formas.crear(arriba);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HALF, DoubleBlockHalf.LOWER));
     }

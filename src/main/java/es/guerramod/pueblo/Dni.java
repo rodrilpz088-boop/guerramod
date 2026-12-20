@@ -34,7 +34,7 @@ public final class Dni {
         return v.getPersistentData().getCompound(CLAVE);
     }
 
-    private static void guardar(Villager v, CompoundTag t) {
+    public static void guardar(Villager v, CompoundTag t) {
         v.getPersistentData().put(CLAVE, t);
     }
 
@@ -50,10 +50,11 @@ public final class Dni {
             int num = 10000000 + r.nextInt(89999999);
             t.putInt("numero", num);
             t.putString("sexo", mujer ? "M" : "H");
-            // edad: los bebés nacen hoy; los adultos tienen entre 18 y 70 años (un año = 800 días de juego)
+            // edad: los bebés nacen hoy; los adultos tienen entre 18 y 70 años (un año de vida = 1 día de juego)
             long hoy = l.getDayTime() / 24000L;
             int edadAnios = v.isBaby() ? 0 : 18 + r.nextInt(53);
-            t.putLong("nacimiento", hoy - edadAnios * 800L - r.nextInt(800));
+            t.putLong("nacimiento", hoy - edadAnios * es.guerramod.vida.Envejecimiento.DIAS_ANIO);
+            t.putBoolean("vida2", true);
             t.putInt("rol", Rol.NINGUNO.ordinal());
             guardar(v, t);
             if (!v.hasCustomName() || v.getCustomName().getString().isEmpty()) {

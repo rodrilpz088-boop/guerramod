@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "guerramod:block/bascula"
+  },
+  "facing=east": {
+   "model": "guerramod:block/bascula",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "guerramod:block/bascula",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "guerramod:block/bascula",
+   "y": 270
+  }
+ }
+}

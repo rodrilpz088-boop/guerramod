@@ -26,7 +26,9 @@ public enum Categoria {
     METRO("metro"),
     NAVIDAD("navidad"),
     INVIERNO("invierno"),
-    POLICIA("policia");
+    POLICIA("policia"),
+    ESTRUCTURAS("estructuras"),
+    VIDA("vida");
 
     public final String id;
     public final List<Supplier<? extends ItemLike>> lista = new ArrayList<>();

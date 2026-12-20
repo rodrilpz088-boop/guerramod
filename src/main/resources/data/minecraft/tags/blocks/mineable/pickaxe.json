@@ -204,6 +204,13 @@
   "guerramod:senal_extintor",
   "guerramod:senal_salida",
   "guerramod:senal_punto_encuentro",
+  "guerramod:cinta_correr",
+  "guerramod:bicicleta_estatica",
+  "guerramod:banco_press",
+  "guerramod:rack_mancuernas",
+  "guerramod:barra_dominadas",
+  "guerramod:maquina_remo",
+  "guerramod:bascula",
   "guerramod:boca_incendio",
   "guerramod:bie",
   "guerramod:extintor_pared",
@@ -284,6 +291,7 @@
   "guerramod:furgon_geo",
   "guerramod:termostato",
   "guerramod:termometro_exterior",
+  "guerramod:aspersor_perimetral",
   "guerramod:pulsador_alarma",
   "guerramod:ladrillo_refractario",
   "guerramod:panel_ignifugo",
@@ -291,6 +299,13 @@
   "guerramod:madera_ignifugada",
   "guerramod:cristal_ignifugo",
   "guerramod:camion_bomberos",
-  "guerramod:aspersor_perimetral"
+  "guerramod:viga_acero",
+  "guerramod:pilar_hormigon",
+  "guerramod:forjado_hormigon",
+  "guerramod:bloque_contencion",
+  "guerramod:gotele_sucio",
+  "guerramod:hormigon_agrietado",
+  "guerramod:granito_musgo",
+  "guerramod:ladrillo_viejo"
  ]
 }

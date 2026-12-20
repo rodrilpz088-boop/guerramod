@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "LLL",
+  " N ",
+  "LLL"
+ ],
+ "key": {
+  "L": {
+   "tag": "minecraft:logs"
+  },
+  "N": {
+   "item": "minecraft:iron_nugget"
+  }
+ },
+ "result": {
+  "item": "guerramod:viga_madera",
+  "count": 6
+ }
+}

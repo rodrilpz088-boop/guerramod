@@ -150,7 +150,7 @@ public class FichaScreen extends Screen {
         campo(g, "APELLIDOS", d.getString("ap1") + " " + d.getString("ap2"), tx, ty);
         campo(g, "NOMBRE", d.getString("nombre"), tx, ty + 17);
         campo(g, "SEXO", d.getString("sexo"), tx, ty + 34);
-        campo(g, "EDAD", d.getBoolean("menor") ? "Menor" : d.getInt("edad") + " años", tx + 40, ty + 34);
+        campo(g, "EDAD", d.getInt("edad") + " años" + (d.contains("etapa") ? " (" + d.getString("etapa") + ")" : ""), tx + 40, ty + 34);
         campo(g, "NACIMIENTO", d.getString("fechaTxt"), tx, ty + 51);
         String pueblo = tienePueblo() ? datos.getCompound("pueblo").getString("nombre") : "-";
         campo(g, "PUEBLO", pueblo, tx, ty + 68);

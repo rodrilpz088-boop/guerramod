@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column_horizontal",
+ "textures": {
+  "end": "guerramod:block/viga_acero_top",
+  "side": "guerramod:block/viga_acero"
+ }
+}

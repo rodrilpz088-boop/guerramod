@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "CIC",
+  "IOI",
+  "CIC"
+ ],
+ "key": {
+  "C": {
+   "item": "minecraft:gray_concrete"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "O": {
+   "item": "minecraft:obsidian"
+  }
+ },
+ "result": {
+  "item": "guerramod:bloque_contencion",
+  "count": 4
+ }
+}

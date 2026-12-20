@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "item": "minecraft:bowl"
+  },
+  {
+   "item": "minecraft:dried_kelp"
+  },
+  {
+   "item": "minecraft:beetroot"
+  },
+  {
+   "item": "minecraft:carrot"
+  }
+ ],
+ "result": {
+  "item": "guerramod:ensalada",
+  "count": 1
+ }
+}

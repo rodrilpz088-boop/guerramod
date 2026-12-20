@@ -105,7 +105,8 @@ public final class Tablet extends Item {
             d.putString("numeroTxt", Dni.numero(d));
             long hoy = l.getDayTime() / 24000L;
             d.putString("fechaTxt", Dni.fecha(d.getLong("nacimiento")));
-            d.putInt("edad", (int) Math.max(0, (hoy - d.getLong("nacimiento")) / 800L));
+            d.putInt("edad", es.guerramod.vida.Envejecimiento.edad(d, hoy));
+            d.putString("etapa", es.guerramod.vida.Envejecimiento.etapa(es.guerramod.vida.Envejecimiento.edad(d, hoy)));
             d.putString("profesion", v.getVillagerData().getProfession().name());
             d.putInt("nivel", v.getVillagerData().getLevel());
             d.putBoolean("menor", v.isBaby());

@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "CIC",
+  "CIC",
+  "CIC"
+ ],
+ "key": {
+  "C": {
+   "item": "minecraft:gray_concrete"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  }
+ },
+ "result": {
+  "item": "guerramod:pilar_hormigon",
+  "count": 6
+ }
+}

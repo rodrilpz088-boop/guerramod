@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "end": "guerramod:block/viga_madera_top",
+  "side": "guerramod:block/viga_madera"
+ }
+}

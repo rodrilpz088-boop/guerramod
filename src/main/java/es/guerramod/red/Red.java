@@ -21,7 +21,7 @@ import java.util.function.Supplier;
 
 /** Paquetes de red: sincronizar países al cliente y acciones del avión al servidor. */
 public final class Red {
-    private static final String VERSION = "6";
+    private static final String VERSION = "7";
     public static final SimpleChannel CANAL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(GuerraMod.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -47,6 +47,12 @@ public final class Red {
                 .encoder(AccionPueblo::encode).decoder(AccionPueblo::decode).consumerMainThread(AccionPueblo::handle).add();
         CANAL.messageBuilder(Ascensor.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(Ascensor::encode).decoder(Ascensor::decode).consumerMainThread(Ascensor::handle).add();
+        CANAL.messageBuilder(PeticionMovil.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(PeticionMovil::encode).decoder(PeticionMovil::decode).consumerMainThread(PeticionMovil::handle).add();
+        CANAL.messageBuilder(RespuestaMovil.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RespuestaMovil::encode).decoder(RespuestaMovil::decode).consumerMainThread(RespuestaMovil::handle).add();
+        CANAL.messageBuilder(SyncCuerpo.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SyncCuerpo::encode).decoder(SyncCuerpo::decode).consumerMainThread(SyncCuerpo::handle).add();
     }
 
     public static void sincronizarTodos(MinecraftServer server) {
@@ -282,6 +288,62 @@ public final class Red {
             es.guerramod.incendios.Clima.clienteAngulo = m.angulo;
             es.guerramod.incendios.Clima.clienteVelocidad = m.velocidad;
             es.guerramod.incendios.Clima.clienteRiesgo = m.riesgo;
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    /** Cliente -> servidor: una app del móvil pide algo (asistente, mapa, noticias, llamada). */
+    public record PeticionMovil(String app, String texto) {
+        public static void encode(PeticionMovil m, FriendlyByteBuf b) {
+            b.writeUtf(m.app, 32);
+            b.writeUtf(m.texto, 512);
+        }
+
+        public static PeticionMovil decode(FriendlyByteBuf b) {
+            return new PeticionMovil(b.readUtf(32), b.readUtf(512));
+        }
+
+        public static void handle(PeticionMovil m, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer p = ctx.get().getSender();
+            if (p != null) es.guerramod.movil.MovilServidor.peticion(p, m.app, m.texto);
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    /** Servidor -> cliente: respuesta para una app del móvil. */
+    public record RespuestaMovil(String app, String texto) {
+        public static void encode(RespuestaMovil m, FriendlyByteBuf b) {
+            b.writeUtf(m.app, 32);
+            b.writeUtf(m.texto, 8000);
+        }
+
+        public static RespuestaMovil decode(FriendlyByteBuf b) {
+            return new RespuestaMovil(b.readUtf(32), b.readUtf(8000));
+        }
+
+        public static void handle(RespuestaMovil m, Supplier<NetworkEvent.Context> ctx) {
+            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                    () -> () -> es.guerramod.cliente.movil.MovilScreen.respuesta(m.app, m.texto));
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    /** Servidor -> cliente: grasa, músculo, calorías y entreno de un jugador (para su HUD y para verlo más gordo o fuerte). */
+    public record SyncCuerpo(int entidad, float grasa, float musculo, float kcal, float entreno) {
+        public static void encode(SyncCuerpo m, FriendlyByteBuf b) {
+            b.writeInt(m.entidad);
+            b.writeFloat(m.grasa);
+            b.writeFloat(m.musculo);
+            b.writeFloat(m.kcal);
+            b.writeFloat(m.entreno);
+        }
+
+        public static SyncCuerpo decode(FriendlyByteBuf b) {
+            return new SyncCuerpo(b.readInt(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat());
+        }
+
+        public static void handle(SyncCuerpo m, Supplier<NetworkEvent.Context> ctx) {
+            es.guerramod.cuerpo.ClienteCuerpoDatos.poner(m.entidad, m.grasa, m.musculo, m.kcal, m.entreno);
             ctx.get().setPacketHandled(true);
         }
     }

@@ -775,6 +775,44 @@ E("senal_riesgo_incendio", "Señal de peligro de incendio forestal", "INCENDIOS"
   geo=[B(7, 0, 7, 9, 10, 9, "mat_roble"), B(2, 9, 7.5, 14, 16, 8.5, "mat_roble", {"north": "senal_riesgo_incendio", "south": "senal_riesgo_incendio"})],
   receta=[mc("yellow_dye"), mc("oak_sign"), mc("flint_and_steel")])
 
+# ---------------------------------------------------------------- gimnasio (pestaña Vida)
+E("cinta_correr", "Cinta de correr", "VIDA", "alto", "metal", accion="CINTA",
+  geo=[B(2, 0, 0, 14, 3, 16, "mat_metal_negro"), B(3, 3, 1, 13, 4, 15, "mat_tela_negra"),
+       B(2, 3, 0, 3, 22, 2, "mat_cromo"), B(13, 3, 0, 14, 22, 2, "mat_cromo"),
+       B(2, 18, 2, 3, 19, 8, "mat_cromo"), B(13, 18, 2, 14, 19, 8, "mat_cromo"),
+       B(2, 21, 0, 14, 25, 3, "mat_plastico_negro", {"south": "mat_pantalla", "up": "mat_pantalla"})],
+  receta=[mc("iron_ingot"), mc("iron_ingot"), mc("redstone"), mc("black_wool"), mc("iron_ingot")])
+E("bicicleta_estatica", "Bicicleta estática", "VIDA", "alto", "metal", accion="BICI",
+  geo=[B(4, 0, 2, 12, 2, 14, "mat_metal_negro"), B(7, 2, 2, 9, 9, 7, "mat_rojo"), B(7, 2, 7, 9, 12, 9, "mat_metal_negro"),
+       B(7, 12, 10, 9, 16, 12, "mat_cromo"), B(5, 16, 9, 11, 18, 14, "mat_cuero"), B(7, 9, 3, 9, 20, 5, "mat_metal_negro"),
+       B(3, 19, 3, 13, 21, 5, "mat_cromo"), B(6, 21, 2, 10, 24, 4, "mat_pantalla")],
+  receta=[mc("iron_ingot"), mc("iron_ingot"), mc("leather"), mc("redstone")])
+E("banco_press", "Banco de press de banca", "VIDA", "alto", "metal", accion="PRESS",
+  geo=[B(5, 6, 2, 11, 8, 15, "mat_cuero"), B(7, 0, 3, 9, 6, 5, "mat_metal_negro"), B(7, 0, 12, 9, 6, 14, "mat_metal_negro"),
+       B(2, 0, 1, 3, 20, 3, "mat_metal_negro"), B(13, 0, 1, 14, 20, 3, "mat_metal_negro"),
+       B(0, 18, 1.5, 16, 19, 2.5, "mat_cromo"), B(0, 15, 0, 1, 22, 4, "mat_metal_negro"), B(15, 15, 0, 16, 22, 4, "mat_metal_negro")],
+  receta=[mc("iron_ingot"), mc("iron_ingot"), mc("iron_ingot"), mc("leather"), mc("iron_block")])
+E("rack_mancuernas", "Rack de mancuernas", "VIDA", "mueble", "metal", accion="MANCUERNAS",
+  geo=[B(1, 0, 4, 15, 2, 12, "mat_metal_negro"), B(1, 2, 5, 2, 13, 11, "mat_metal_negro"), B(14, 2, 5, 15, 13, 11, "mat_metal_negro"),
+       B(1, 6, 4, 15, 7, 12, "mat_metal_negro"), B(1, 12, 4, 15, 13, 12, "mat_metal_negro"),
+       B(3, 7, 6, 7, 9, 10, "mat_cromo"), B(9, 7, 6, 13, 9, 10, "mat_cromo"), B(3, 13, 6, 7, 15, 10, "mat_cromo"),
+       B(9, 13, 6, 13, 15, 10, "mat_cromo"), B(4, 2, 6, 12, 5, 10, "mat_metal_negro")],
+  receta=[mc("iron_ingot"), mc("iron_ingot"), mc("iron_ingot"), mc("iron_ingot")])
+E("barra_dominadas", "Barra de dominadas", "VIDA", "alto", "metal", accion="DOMINADAS",
+  geo=[B(0, 0, 7, 2, 30, 9, "mat_metal_negro"), B(14, 0, 7, 16, 30, 9, "mat_metal_negro"),
+       B(0, 28, 7.5, 16, 29, 8.5, "mat_cromo"), B(0, 0, 3, 2, 1, 13, "mat_metal_negro"), B(14, 0, 3, 16, 1, 13, "mat_metal_negro")],
+  receta=[mc("iron_ingot"), mc("iron_ingot"), mc("iron_ingot"), mc("iron_bars")])
+E("maquina_remo", "Máquina de remo", "VIDA", "mueble", "metal", accion="REMO",
+  geo=[B(7, 0, 0, 9, 3, 16, "mat_metal_negro"), B(5, 3, 7, 11, 5, 11, "mat_cuero"), B(5, 0, 0, 11, 8, 3, "mat_plastico_negro"),
+       B(4, 6, 3, 12, 7, 4, "mat_cromo"), B(5, 3, 13, 11, 4, 16, "mat_metal_negro")],
+  receta=[mc("iron_ingot"), mc("iron_ingot"), mc("leather"), mc("string")])
+E("saco_boxeo", "Saco de boxeo", "VIDA", "alto", "tela", accion="SACO",
+  geo=[B(7.5, 26, 7.5, 8.5, 32, 8.5, "mat_metal_negro"), B(4, 6, 4, 12, 26, 12, "mat_cuero"), B(6, 0, 6, 10, 1, 10, "mat_metal_negro")],
+  receta=[mc("leather"), mc("leather"), mc("leather"), mc("chain"), mc("white_wool")])
+E("bascula", "Báscula (peso, grasa y músculo)", "VIDA", "mueble", "metal", accion="BASCULA",
+  geo=[B(3, 0, 3, 13, 1, 13, "mat_cristal"), B(6, 1, 4, 10, 1.2, 6, "mat_pantalla")],
+  receta=[mc("glass_pane"), mc("redstone"), mc("iron_ingot"), mc("stone_pressure_plate")])
+
 # ===================================================================== generación de recursos
 
 java = []
@@ -896,7 +934,9 @@ for e in CAT:
         bs(n, variantes_facing({"half=lower": n + "_abajo", "half=upper": n + "_arriba"}))
         item_mueble(n, e["geo"], escala=0.6)
         huecos = e.get("huecos", 0)
-        expr = f'new MuebleAltoBlock({jmueble(e)}, {jcajas(cajas_java(abajo))}, {jcajas(cajas_java(arriba))}, {huecos})'
+        acc = e.get("accion")
+        expr = (f'new MuebleAltoBlock({jmueble(e)}, {jcajas(cajas_java(abajo))}, {jcajas(cajas_java(arriba))}, {huecos}'
+                + (f', MuebleBlock.Accion.{acc})' if acc else ')'))
         linea = f'ModBloques.regAlto("{n}", {cat}, () -> {expr})'
         java.append(f'ModBloques.ALMACENES.add({linea});' if huecos else linea + ";")
         drop_cond = ("half", "lower")

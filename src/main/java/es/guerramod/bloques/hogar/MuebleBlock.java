@@ -40,7 +40,7 @@ import javax.annotation.Nullable;
  * servir de asiento, guardar objetos (como un cofre), dar agua (grifo) o destruir objetos (papelera).
  */
 public class MuebleBlock extends HorizontalDirectionalBlock implements EntityBlock {
-    public enum Accion { NINGUNA, GRIFO, PAPELERA }
+    public enum Accion { NINGUNA, GRIFO, PAPELERA, CINTA, BICI, PRESS, MANCUERNAS, DOMINADAS, REMO, BASCULA, SACO }
 
     protected final VoxelShape[] formas;
     /** Altura del asiento en bloques (o negativo si no es asiento). */
@@ -82,6 +82,7 @@ public class MuebleBlock extends HorizontalDirectionalBlock implements EntityBlo
     public InteractionResult use(BlockState st, Level level, BlockPos pos, Player p, InteractionHand mano, BlockHitResult hit) {
         ItemStack enMano = p.getItemInHand(mano);
         if (accion == Accion.GRIFO) return grifo(level, pos, p, mano, enMano);
+        if (accion.ordinal() >= Accion.CINTA.ordinal()) return es.guerramod.cuerpo.Gimnasio.usar(level, pos, p, accion);
         if (accion == Accion.PAPELERA) {
             if (enMano.isEmpty()) return InteractionResult.PASS;
             if (!level.isClientSide) {

@@ -79,6 +79,7 @@ public final class ClienteMod {
     public static void hud(RegisterGuiOverlaysEvent e) {
         e.registerAboveAll("minimapa", Minimapa.INSTANCIA);
         e.registerAboveAll("armas", HudArmas.INSTANCIA);
+        e.registerAboveAll("cuerpo", CuerpoCliente.HUD);
     }
 
     /** Las luces LED se tiñen con su color (y se ven oscuras apagadas). */

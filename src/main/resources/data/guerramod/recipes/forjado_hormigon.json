@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "CCC",
+  "BBB",
+  "CCC"
+ ],
+ "key": {
+  "C": {
+   "item": "minecraft:gray_concrete"
+  },
+  "B": {
+   "item": "minecraft:iron_bars"
+  }
+ },
+ "result": {
+  "item": "guerramod:forjado_hormigon",
+  "count": 6
+ }
+}

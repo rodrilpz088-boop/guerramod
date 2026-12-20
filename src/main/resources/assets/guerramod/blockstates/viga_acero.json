@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "guerramod:block/viga_acero"
+  },
+  "axis=z": {
+   "model": "guerramod:block/viga_acero_horizontal",
+   "x": 90
+  },
+  "axis=x": {
+   "model": "guerramod:block/viga_acero_horizontal",
+   "x": 90,
+   "y": 90
+  }
+ }
+}

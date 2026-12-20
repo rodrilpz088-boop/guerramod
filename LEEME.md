@@ -409,6 +409,37 @@ lluvia. Andar por nieve profunda cuesta.
   con `herramientas/avila/` (descargar.py + rasterizar.py) y el tipo de mundo solo aparece en la lista
   cuando el mod lleva esos datos.
 
+### Gravedad estructural (pestaña "Estructuras y envejecimiento")
+- Cada material aguanta un **voladizo** desde su apoyo: cristal y lana 3 bloques (y casi no aguantan peso
+  encima), piedra/adoquín 3, arenisca 2, madera y ladrillo 5, hormigón 7, bloque de hierro 9.
+- **Vigas y apoyos**: viga de madera laminada (9), pilar de hormigón armado (10), forjado de hormigón (12),
+  viga de acero (16) y **bloque de contención** (cimentación: siempre firme, sostiene lo que tenga al lado y encima).
+- Lo que se queda sin apoyo **se cae y se rompe** al llegar al suelo (a veces suelta el material). Solo se calcula
+  alrededor de lo que pones, rompes o explota. `/gamerule guerramodGravedadEstructural false` lo desactiva.
+
+### Envejecimiento
+- Los bloques expuestos se **agrietan, cogen musgo, se ensucian, la madera se pudre y los cristales se rompen**
+  (gotelé sucio, hormigón agrietado, granito con musgo, ladrillo viejo, tablones podridos, cristal roto).
+  Se arreglan con la **paleta de restauración** o los **constructores** del pueblo.
+- **Aldeanos**: 1 año de vida = 1 día de juego. Niños hasta los 14, ancianos (más lentos) desde los 65, y mueren
+  de viejos entre los 78 y los 98. El DNI muestra la edad y la etapa. El **elixir de juventud** quita 20 años.
+- `/gamerule guerramodEnvejecimiento false` lo desactiva.
+
+### Gimnasio, comida y cuerpo (pestaña "Vida")
+- Tienes **grasa, músculo y calorías** (indicador junto a la barra de objetos). Comer suma calorías; andar,
+  correr, nadar y entrenar las gastan. 3500 kcal de más = +1 % de grasa; de menos = −1 %.
+- Con mucha grasa vas más lento, saltas menos y te cansas antes; por encima del 85 % no puedes correr, y se te ve
+  más ancho. El músculo da fuerza, vida extra y algo de velocidad; si no entrenas se pierde poco a poco.
+- **Máquinas**: cinta de correr, bicicleta estática, remo y saco (cardio), press de banca, mancuernas y dominadas
+  (músculo). **Báscula** para ver peso, grasa y músculo.
+- **Comida**: hamburguesa, pizza, patatas fritas, donut y refresco (basura); ensalada, pechuga a la plancha,
+  batido de proteínas (acelera el músculo) y barrita energética.
+
+### Móvil
+- Apps: **TokTik** (vídeos), **Instaclic** (haz fotos del juego y publícalas), **Asistente IA** (responde sobre el
+  tiempo, dónde estás, recetas, pueblos, fuego, tu forma física, cuentas y el mod; funciona dentro del juego sin
+  internet), **Mapa**, **Tiempo**, **Noticias**, **Salud** y **Llamadas** (112 bomberos, 091 policía, ambulancia).
+
 ### Ventiscas (desastre natural)
 Tormentas de nieve muy frecuentes en invierno y en Navidad (también en otoño y primavera, y en verano en las zonas frías).
 Duran de 6 a 36 horas del juego: la temperatura se desploma de 12 a 30 °C de golpe, el viento sopla a 60–110 km/h, nieva

@@ -1,0 +1,27 @@
+name: Probar servidor
+
+on:
+  workflow_dispatch:
+    inputs:
+      tipo:
+        description: 'Tipo de mundo (guerramod:avila o minecraft:normal)'
+        default: 'guerramod:avila'
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
+      - name: Arrancar el servidor con el mundo y medir
+        run: bash herramientas/probar_servidor.sh "${{ github.event.inputs.tipo }}"

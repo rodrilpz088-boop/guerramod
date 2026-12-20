@@ -63,7 +63,26 @@ public final class PintorCiudad {
      * @param plano true en el mundo llano de Ávila (capa de piedra hasta y=59); false en mundos normales,
      *              donde se nivela el terreno y se despeja lo que haya encima.
      */
+    private static final java.util.concurrent.atomic.AtomicLong CHUNKS = new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicLong NANOS = new java.util.concurrent.atomic.AtomicLong();
+
     public static void pintar(WorldGenLevel l, ChunkPos cp, Mapa mapa, boolean plano) {
+        long t0 = System.nanoTime();
+        try {
+            pintarChunk(l, cp, mapa, plano);
+        } finally {
+            long dt = System.nanoTime() - t0;
+            long n = CHUNKS.incrementAndGet(), total = NANOS.addAndGet(dt);
+            if (dt > 400_000_000L) {
+                es.guerramod.GuerraMod.LOGGER.warn("Ciudad: el chunk {} {} ha tardado {} ms", cp.x, cp.z, dt / 1_000_000);
+            }
+            if (n % 200 == 0) {
+                es.guerramod.GuerraMod.LOGGER.info("Ciudad: {} chunks generados, {} ms de media", n, total / n / 1_000_000.0);
+            }
+        }
+    }
+
+    private static void pintarChunk(WorldGenLevel l, ChunkPos cp, Mapa mapa, boolean plano) {
         Columna c = new Columna();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         int minY = l.getMinBuildHeight() + 4, maxY = l.getMaxBuildHeight() - 48;

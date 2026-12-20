@@ -38,7 +38,11 @@ public final class MapaAvila implements Mapa {
         return hay;
     }
 
-    private synchronized void leerInfo() {
+    private void leerInfo() {
+        if (!leido) leerInfoBloqueando();
+    }
+
+    private synchronized void leerInfoBloqueando() {
         if (leido) return;
         try (InputStream in = abrir("info.txt")) {
             if (in != null) {

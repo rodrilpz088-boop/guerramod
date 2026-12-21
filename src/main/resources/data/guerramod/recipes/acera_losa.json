@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "TTT"
+ ],
+ "key": {
+  "T": {
+   "item": "guerramod:acera"
+  }
+ },
+ "result": {
+  "item": "guerramod:acera_losa",
+  "count": 6
+ }
+}

@@ -579,5 +579,22 @@
  "item.guerramod.batido_proteinas": "Batido de proteínas (250 kcal)",
  "item.guerramod.barrita_energetica": "Barrita energética (220 kcal)",
  "itemGroup.guerramod.vida": "Vida: móvil, gimnasio y comida",
- "itemGroup.guerramod.estructuras": "Estructuras y envejecimiento"
+ "itemGroup.guerramod.estructuras": "Estructuras y envejecimiento",
+ "block.guerramod.monocapa_crema": "Monocapa crema",
+ "block.guerramod.monocapa_salmon": "Monocapa salmón",
+ "block.guerramod.monocapa_gris": "Monocapa gris",
+ "block.guerramod.ladrillo_visto_rojo": "Ladrillo visto rojo (años 60-80)",
+ "block.guerramod.piedra_mamposteria": "Piedra de mampostería",
+ "block.guerramod.granito_sillar": "Sillar de granito (monumentos)",
+ "block.guerramod.zocalo_granito": "Zócalo de granito",
+ "block.guerramod.azotea": "Azotea (baldosa catalana)",
+ "block.guerramod.chapa_nave": "Chapa de nave industrial",
+ "block.guerramod.chapa_cubierta": "Cubierta de chapa",
+ "block.guerramod.ventana_persiana": "Ventana con persiana",
+ "block.guerramod.ventana_casco_antiguo": "Ventana de madera (casco antiguo)",
+ "block.guerramod.escaparate": "Escaparate",
+ "block.guerramod.teja_arabe_escalera": "Escalera de teja árabe",
+ "block.guerramod.teja_arabe_losa": "Losa de teja árabe",
+ "block.guerramod.acera_losa": "Losa de acera",
+ "block.guerramod.adoquin_granito_losa": "Losa de adoquín de granito"
 }

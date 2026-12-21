@@ -402,6 +402,14 @@ lluvia. Andar por nieve profunda cuesta.
   en las afueras, parques, plazas con bancos y aldeanos por la calle. Los edificios tienen puertas,
   plantas cada 3 bloques con parqué, luces LED en el techo, ventanas y escalera de mano hasta arriba.
   El terreno se nivela con un talud suave en el borde.
+- **Ávila 1:1, ampliada y más fiel** (unos 12,7 × 11 km: casco, todos los barrios, Las Hervencias, Vicolozano,
+  A-50, AP-51, N-110, N-501): edificios del Catastro con sus plantas reales; fachadas según la época de construcción
+  (monocapa crema/salmón/gris, ladrillo visto rojo de los 60-80, caravista, mampostería, granito y sillares en
+  monumentos), zócalo de granito, ventanas con persiana o de madera en el casco, balcones con barandilla en los
+  bloques de pisos, bajos comerciales con escaparate y toldo, tejados de teja árabe en escalera con chimeneas,
+  azoteas, naves de chapa; calles con su ancho real por carriles, línea central discontinua, líneas de borde en
+  carreteras, pasos de cebra, semáforos y marquesinas de bus donde están de verdad, bordillos, glorietas con jardín,
+  guardarraíles en autovías, muros, vallas y setos, y cuestas suaves con losas (sin escalones de un bloque).
 - **Tipo de mundo «Ávila 1:1 (ciudad real)»** (botón *Tipo de mundo* al crear el mundo): Ávila real a
   escala 1 bloque = 1 metro, sacada de OpenStreetMap (calles, edificios con su número de plantas,
   muralla con sus cubos y puertas, catedral, iglesias, río Adaja, parques, vías del tren, farolas y

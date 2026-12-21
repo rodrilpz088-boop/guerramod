@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "T  ",
+  "TT ",
+  "TTT"
+ ],
+ "key": {
+  "T": {
+   "item": "guerramod:teja_arabe"
+  }
+ },
+ "result": {
+  "item": "guerramod:teja_arabe_escalera",
+  "count": 4
+ }
+}

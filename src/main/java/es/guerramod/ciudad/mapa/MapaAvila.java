@@ -152,10 +152,21 @@ public final class MapaAvila implements Mapa {
         c.teja = ((m >> 4) & 3) == 1;
         c.nave = ((m >> 6) & 1) != 0;
         c.borde = (m >> 7) != 0;
-        c.tejado = t[4 * P + i] & 255;
+        int tj = t[4 * P + i] & 255;
+        c.tejado = tj & 15;
+        c.sube = (tj >> 4) & 3;
+        c.escalon = (tj & 0x40) != 0;
         int o = t[5 * P + i] & 255;
         c.obj = o & 15;
         c.dir = (o >> 4) & 3;
+        if (planos >= 11) {
+            int f = t[10 * P + i] & 255;
+            c.medio = (f & 1) != 0;
+            c.dirF = (f >> 1) & 3;
+            c.aCalle = (f & 8) != 0;
+            c.comercial = (f & 16) != 0;
+            c.chimenea = (f & 32) != 0;
+        }
         if (planos >= 10) {
             int tv = t[6 * P + i] & 255, pv = t[8 * P + i] & 255;
             if (tv > 0) {

@@ -17,3 +17,4 @@ python3 herramientas/v8_invierno_policia.py
 python3 herramientas/v9_incendios.py
 python3 herramientas/v10_ciudades.py
 python3 herramientas/v11_vida.py
+python3 herramientas/v12_realismo.py

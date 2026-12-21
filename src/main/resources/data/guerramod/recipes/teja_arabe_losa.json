@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "TTT"
+ ],
+ "key": {
+  "T": {
+   "item": "guerramod:teja_arabe"
+  }
+ },
+ "result": {
+  "item": "guerramod:teja_arabe_losa",
+  "count": 6
+ }
+}

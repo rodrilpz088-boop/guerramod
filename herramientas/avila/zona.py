@@ -1,8 +1,11 @@
 """Zona de Ávila que se replica y su proyección a bloques (1 bloque = 1 metro)."""
 import math
 
-# Caja (sur, oeste, norte, este): casco histórico, ensanches, Cuatro Postes, río Adaja, Hervencias y Zona Norte
-S, W, N, E = 40.634, -4.728, 40.676, -4.664
+# Caja (sur, oeste, norte, este): unos 12,7 x 11 km alrededor de Ávila: casco, todos los barrios, polígonos
+# (Las Hervencias, Vicolozano), Cuatro Postes, río Adaja, embalse de Fuentes Claras, A-50, AP-51, N-110 y N-501
+S, W, N, E = 40.600, -4.765, 40.700, -4.615
+if __import__("os").environ.get("AVILA_ZONA_PEQUENA"):  # solo para pruebas locales
+    S, W, N, E = 40.634, -4.728, 40.676, -4.664
 
 # El bloque (0, 0) del mundo es la Plaza del Mercado Chico
 LAT0, LON0 = 40.65666, -4.69924

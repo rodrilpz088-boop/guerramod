@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "guerramod:block/acera_losa"
+  },
+  "type=top": {
+   "model": "guerramod:block/acera_losa_top"
+  },
+  "type=double": {
+   "model": "guerramod:block/acera"
+  }
+ }
+}

@@ -138,6 +138,7 @@ public final class ModBloques {
         es.guerramod.invierno.ItemsInvierno.iniciar();
         es.guerramod.policia.ItemsPolicia.iniciar();
         es.guerramod.vida.RegistroVida.iniciar();
+        es.guerramod.ciudad.BloquesRealistas.iniciar();
     }
 
     private ModBloques() {}

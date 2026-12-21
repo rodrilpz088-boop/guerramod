@@ -46,6 +46,7 @@ CONSULTA = f"""[out:json][timeout:600][maxsize:2000000000];
  node["natural"="tree"]{B};
  node["highway"="street_lamp"]{B};
  node["amenity"="bench"]{B};
+ node["highway"~"crossing|traffic_signals|bus_stop"]{B};
 );
 out geom;"""
 
@@ -59,7 +60,8 @@ SERVIDORES = [
 
 CLAVES_AREA = ("building", "building:part", "highway", "area:highway", "landuse", "leisure", "natural", "waterway", "water",
                "amenity", "railway", "barrier", "historic", "man_made", "place")
-NODOS = (("natural", "tree"), ("highway", "street_lamp"), ("amenity", "bench"))
+NODOS = (("natural", "tree"), ("highway", "street_lamp"), ("amenity", "bench"), ("highway", "crossing"),
+         ("highway", "traffic_signals"), ("highway", "bus_stop"), ("amenity", "fountain"))
 
 
 def dentro(lon, lat):

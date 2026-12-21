@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "guerramod:block/adoquin_granito_losa"
+  },
+  "type=top": {
+   "model": "guerramod:block/adoquin_granito_losa_top"
+  },
+  "type=double": {
+   "model": "guerramod:block/adoquin_granito"
+  }
+ }
+}

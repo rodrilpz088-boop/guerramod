@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "item": "guerramod:granito_avila"
+  },
+  {
+   "item": "minecraft:polished_andesite"
+  }
+ ],
+ "result": {
+  "item": "guerramod:zocalo_granito",
+  "count": 2
+ }
+}

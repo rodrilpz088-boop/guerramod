@@ -579,5 +579,22 @@
  "item.guerramod.batido_proteinas": "Protein Shake (250 kcal)",
  "item.guerramod.barrita_energetica": "Energy Bar (220 kcal)",
  "itemGroup.guerramod.vida": "Life: phone, gym and food",
- "itemGroup.guerramod.estructuras": "Structures and aging"
+ "itemGroup.guerramod.estructuras": "Structures and aging",
+ "block.guerramod.monocapa_crema": "Cream Render",
+ "block.guerramod.monocapa_salmon": "Salmon Render",
+ "block.guerramod.monocapa_gris": "Grey Render",
+ "block.guerramod.ladrillo_visto_rojo": "Red Facing Brick (60s-80s)",
+ "block.guerramod.piedra_mamposteria": "Rubble Stone Masonry",
+ "block.guerramod.granito_sillar": "Granite Ashlar (monuments)",
+ "block.guerramod.zocalo_granito": "Granite Plinth",
+ "block.guerramod.azotea": "Flat Roof Tiles",
+ "block.guerramod.chapa_nave": "Industrial Wall Cladding",
+ "block.guerramod.chapa_cubierta": "Metal Roof Sheeting",
+ "block.guerramod.ventana_persiana": "Window with Roller Blind",
+ "block.guerramod.ventana_casco_antiguo": "Old Town Wooden Window",
+ "block.guerramod.escaparate": "Shop Window",
+ "block.guerramod.teja_arabe_escalera": "Spanish Roof Tile Stairs",
+ "block.guerramod.teja_arabe_losa": "Spanish Roof Tile Slab",
+ "block.guerramod.acera_losa": "Sidewalk Slab",
+ "block.guerramod.adoquin_granito_losa": "Granite Cobble Slab"
 }

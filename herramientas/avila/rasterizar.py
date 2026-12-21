@@ -28,6 +28,10 @@ print("Rejilla: origen (%d, %d), %d x %d bloques" % (X0, Z0, AN, AL), flush=True
  EDIFICIO, INDUSTRIAL, PATIO, LINEA, CEMENTERIO, BICI, ESCALONES, MATORRAL, ROCA, PISTA) = range(24)
 FAROLA, ARBOL, BANCO, PUERTA, ESCALERA, ARCO, CARRIL, CATENARIA = 1, 2, 3, 4, 5, 6, 7, 8
 VIA_TREN = 25  # solo en los planos de túnel y puente: vía con carriles
+LINEA_CONT, BORDILLO, CEBRA = 26, 27, 24
+SEMAFORO, PARADA, GUARDARRAIL, MURO, VALLA, SETO = 9, 10, 11, 12, 13, 14
+MONO_CREMA, MONO_SALMON, MONO_GRIS, LADRILLO_ROJO, MAMPOSTERIA, SILLAR, CHAPA = 9, 10, 11, 12, 13, 14, 15
+T_CASA, T_PISOS, T_NAVE, T_COMERCIO, T_MONUMENTO = 1, 2, 3, 4, 5
 GRANITO, LADRILLO, GOTELE, HORMIGON, TERRACOTA, CRISTAL, INDUS, CALENA, MADERA = range(9)
 PLANO, TEJA = 0, 1
 
@@ -40,6 +44,7 @@ tunel_t = np.zeros((AL, AN), np.uint8)
 puente_m = np.zeros((AL, AN), np.float32)  # cota del tablero del puente (m), 0 = no hay
 puente_t = np.zeros((AL, AN), np.uint8)
 carril = np.zeros((AL, AN), bool)
+dsuelo = np.zeros((AL, AN), np.uint8)  # orientación de líneas, cebras y bordillos (0 = norte-sur, 1 = este-oeste...)
 muralla_alto = np.zeros((AL, AN), np.uint8)
 
 
@@ -248,6 +253,17 @@ def cota(x, z):
     return float(DEM[i, j])
 
 
+def vecino(a, d, relleno=0):
+    dz, dx = ((-1, 0), (0, 1), (1, 0), (0, -1))[d]
+    out = np.full_like(a, relleno)
+    zs = slice(max(0, -dz), a.shape[0] - max(0, dz))
+    zd = slice(max(0, dz), a.shape[0] - max(0, -dz))
+    xs = slice(max(0, -dx), a.shape[1] - max(0, dx))
+    xd = slice(max(0, dx), a.shape[1] - max(0, -dx))
+    out[zs, xs] = a[zd, xd]
+    return out
+
+
 # ---------------------------------------------------------------- relieve
 def relieve():
     ruta = os.path.join(ENTRADA, "relieve.npy")
@@ -404,15 +420,37 @@ for el in ELEMENTOS:
         continue
     vias.append((el, h, t))
 
+COCHES = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "service",
+          "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link", "road", "busway"}
+
+
+def ancho_via(h, t):
+    w = num(t.get("width"))
+    if w:
+        return w
+    carriles = num(t.get("lanes"))
+    if carriles and h in COCHES:
+        return max(ANCHO[h], carriles * 3.3 + (1.0 if h in ("motorway", "trunk") else 0))
+    return ANCHO[h]
+
+
+EJES = []  # puntos del eje de las calzadas: x, z, dirección x, dirección z, ancho, ¿interurbana?
+for el, h, t in vias:
+    if h in COCHES:
+        for x, z, f, ux, uz in recorrer(puntos(el["geometry"]), 1.0):
+            if ux or uz:
+                EJES.append((x, z, ux, uz, ancho_via(h, t), h in ("motorway", "trunk", "motorway_link", "trunk_link")))
+EJES = np.array(EJES, np.float32) if EJES else np.zeros((0, 6), np.float32)
+
 for el, h, t in vias:  # aceras
     if h in CON_ACERA and t.get("sidewalk") not in ("no", "none") and not en_casco(el):
-        w = num(t.get("width")) or ANCHO[h]
+        w = ancho_via(h, t)
         m = mascara_linea(puntos(el["geometry"]), w + 4)
         pintar(suelo, m, ACERA)
         pintar(vial, m, True)
 
 for el, h, t in vias:  # calzadas y caminos
-    w = num(t.get("width")) or ANCHO[h]
+    w = ancho_via(h, t)
     sup = t.get("surface", "")
     casco = en_casco(el)
     if h == "steps":
@@ -442,10 +480,122 @@ for el, v in capas[5]:  # plazas y zonas peatonales
     pintar(suelo, m, v)
     pintar(vial, m, True)
 
-for el, h, t in vias:  # línea discontinua central
-    if h in CON_LINEA and t.get("oneway") not in ("yes", "1", "-1") and (num(t.get("lanes")) or 2) >= 2:
-        pintar(suelo, mascara_linea(puntos(el["geometry"]), 1), LINEA, solo=(suelo == CALLE))
-print("Calles pintadas:", len(vias), flush=True)
+def marcar(pts, codigo, solo_de):
+    """Pinta una línea de 1 bloque guardando su orientación (para las líneas y bordes de la carretera)."""
+    for a, b in zip(pts, pts[1:]):
+        d = 0 if abs(b[1] - a[1]) >= abs(b[0] - a[0]) else 1
+        for cx, cz in linea4([a, b]):
+            if 0 <= cz < AL and 0 <= cx < AN and suelo[cz, cx] in solo_de:
+                suelo[cz, cx] = codigo
+                dsuelo[cz, cx] = d
+
+
+for el, h, t in vias:  # línea central: discontinua en doble sentido
+    if h in CON_LINEA | {"motorway", "trunk"} and t.get("oneway") not in ("yes", "1", "-1") and (num(t.get("lanes")) or 2) >= 2:
+        marcar(puntos(el["geometry"]), LINEA, (CALLE,))
+for el, h, t in vias:  # carreteras: líneas continuas en los bordes de la calzada
+    if h in ("motorway", "trunk", "motorway_link", "trunk_link", "primary", "secondary") and not en_casco(el) \
+            and (t.get("sidewalk") in ("no", "none") or h in ("motorway", "trunk", "motorway_link", "trunk_link")):
+        w = ancho_via(h, t)
+        pts = puntos(el["geometry"])
+        for lado in (-1, 1):
+            borde_pts = []
+            for x, z, f, ux, uz in recorrer(pts, 2.0):
+                if ux or uz:
+                    borde_pts.append((x - uz * lado * (w / 2 - 0.8), z + ux * lado * (w / 2 - 0.8)))
+            if len(borde_pts) > 1:
+                marcar(borde_pts, LINEA_CONT, (CALLE,))
+
+# glorietas: el centro es un jardín
+for el, h, t in vias:
+    if t.get("junction") in ("roundabout", "circular") and es_area(el):
+        m = mascara_area(el)
+        if m is not None:
+            sl, k = m
+            sub = suelo[sl]
+            sub[k & ~np.isin(sub, [CALLE, LINEA, LINEA_CONT, ACERA, AGUA])] = PARQUE
+
+# pasos de cebra, semáforos y paradas de autobús (nodos de OpenStreetMap)
+from scipy.spatial import cKDTree as _Arbol  # noqa: E402
+
+n_cebra = n_sem = n_bus = 0
+if len(EJES):
+    arbol_ejes = _Arbol(EJES[:, :2])
+    for el in ELEMENTOS:
+        t = tags(el)
+        if el["type"] != "node" or t.get("highway") not in ("crossing", "traffic_signals", "bus_stop"):
+            continue
+        x, z = px(el["lon"], el["lat"])
+        dist, i = arbol_ejes.query((x, z))
+        if dist > 14:
+            continue
+        ex_, ez_, ux, uz, w, _ = EJES[i]
+        nx_, nz_ = -uz, ux
+        d_vial = 0 if abs(uz) >= abs(ux) else 1
+        if t["highway"] == "crossing" and t.get("crossing") not in ("unmarked", "no", "informal") and dist < 4:
+            r = int(w / 2 + 3)
+            for cz in range(int(ez_) - r, int(ez_) + r + 1):
+                for cx in range(int(ex_) - r, int(ex_) + r + 1):
+                    if not (0 <= cz < AL and 0 <= cx < AN) or suelo[cz, cx] not in (CALLE, LINEA, LINEA_CONT):
+                        continue
+                    a = (cx + .5 - ex_) * ux + (cz + .5 - ez_) * uz
+                    b = (cx + .5 - ex_) * nx_ + (cz + .5 - ez_) * nz_
+                    if abs(a) <= 2.0 and abs(b) <= w / 2:
+                        suelo[cz, cx] = CEBRA
+                        dsuelo[cz, cx] = d_vial
+            n_cebra += 1
+        elif t["highway"] == "traffic_signals":
+            for lado in (-1, 1):
+                sx_, sz_ = ex_ + nx_ * lado * (w / 2 + 1.3), ez_ + nz_ * lado * (w / 2 + 1.3)
+                hacia = (0 if -lado * nz_ < 0 else 2) if abs(nz_) >= abs(nx_) else (1 if -lado * nx_ > 0 else 3)
+                i_, j_ = int(sz_), int(sx_)
+                if 0 <= i_ < AL and 0 <= j_ < AN and obj[i_, j_] == 0 and suelo[i_, j_] in (ACERA, EMPEDRADO, PLAZA, CAMPO, PARQUE):
+                    obj[i_, j_] = SEMAFORO | (hacia << 4)
+                    n_sem += 1
+        else:
+            lado = 1 if (x - ex_) * nx_ + (z - ez_) * nz_ >= 0 else -1
+            sx_, sz_ = ex_ + nx_ * lado * (w / 2 + 1.6), ez_ + nz_ * lado * (w / 2 + 1.6)
+            hacia = (0 if -lado * nz_ < 0 else 2) if abs(nz_) >= abs(nx_) else (1 if -lado * nx_ > 0 else 3)
+            i_, j_ = int(sz_), int(sx_)
+            if 0 <= i_ < AL and 0 <= j_ < AN and obj[i_, j_] == 0 and suelo[i_, j_] in (ACERA, EMPEDRADO, PLAZA, CAMPO, PARQUE, PATIO):
+                obj[i_, j_] = PARADA | (hacia << 4)
+                n_bus += 1
+
+# guardarraíles en autovías y nacionales (fuera de la ciudad)
+n_guarda = 0
+for x, z, ux, uz, w, interurbana in EJES[::2]:
+    if not interurbana:
+        continue
+    for lado in (-1, 1):
+        cx, cz = x - uz * lado * (w / 2 + 0.7), z + ux * lado * (w / 2 + 0.7)
+        i_, j_ = int(cz), int(cx)
+        if 0 <= i_ < AL and 0 <= j_ < AN and obj[i_, j_] == 0 and suelo[i_, j_] in (CAMPO, MATORRAL, BOSQUE, TIERRA, CULTIVO, PARQUE):
+            hacia = (0 if lado * ux > 0 else 2) if abs(ux) >= abs(uz) else (1 if lado * uz < 0 else 3)
+            obj[i_, j_] = GUARDARRAIL | (hacia << 4)
+            n_guarda += 1
+
+# bordillos: la acera que toca la calzada
+CALZADA = np.isin(suelo, [CALLE, LINEA, LINEA_CONT, CEBRA, APARC])
+for d in range(4):
+    toca = (suelo == ACERA) & vecino(CALZADA, d, False)
+    suelo[toca] = BORDILLO
+    dsuelo[toca] = d
+print("Calles: %d · pasos de cebra %d · semáforos %d · paradas %d · guardarraíles %d · bordillos %d" % (
+    len(vias), n_cebra, n_sem, n_bus, n_guarda, int((suelo == BORDILLO).sum())), flush=True)
+
+# muros, vallas y setos (OpenStreetMap)
+n_valla = 0
+for el in ELEMENTOS:
+    t = tags(el)
+    b = t.get("barrier")
+    if el["type"] != "way" or b not in ("wall", "retaining_wall", "fence", "hedge", "guard_rail") or not el.get("geometry"):
+        continue
+    o = MURO if b in ("wall", "retaining_wall") else SETO if b == "hedge" else GUARDARRAIL if b == "guard_rail" else VALLA
+    for cx, cz in linea4(puntos(el["geometry"])):
+        if 0 <= cz < AL and 0 <= cx < AN and obj[cz, cx] == 0 and suelo[cz, cx] in (CAMPO, PARQUE, PATIO, TIERRA, CULTIVO, MATORRAL, BOSQUE, ACERA, CEMENTERIO):
+            obj[cz, cx] = o
+            n_valla += 1
+print("Muros, vallas y setos: %d bloques" % n_valla, flush=True)
 
 # ---------------------------------------------------------------- muralla, puertas y cubos
 for el in muros:
@@ -592,11 +742,15 @@ CATASTRO = json.load(open(ruta_cat, encoding="utf-8")) if os.path.exists(ruta_ca
 ESPECIAL = RELIGIOSO | HISTORICO | {"tower", "cathedral"}
 
 
-def nuevo_id(a, m_, estilo, nave, padre=None):
+p_tipo = [0]
+
+
+def nuevo_id(a, m_, estilo, nave, padre=None, tipo=None):
     bid = len(p_alto)
     p_alto.append(int(max(3, min(150, a))))
     p_mat.append(m_ | (estilo << 4) | (int(nave) << 6))
     p_padre.append(bid if padre is None else padre)
+    p_tipo.append(tipo if tipo is not None else (p_tipo[padre] if padre is not None else 0))
     return bid
 
 
@@ -620,26 +774,45 @@ if CATASTRO:
         viv = int(num(e.get("viv")) or 0)
         anio = int(num(e.get("anio")) or 1980)
         r = azar("cat", e.get("id"))
+        # fachada según época y uso (como se construía en Ávila en cada década)
+        tipo = 0
         if casco or anio < 1900:
-            mt, est, nave = eleccion(r, [(GRANITO, .6), (CALENA, .2), (GOTELE, .2)]), TEJA, False
+            mt, est, nave = eleccion(r, [(GRANITO, .4), (MAMPOSTERIA, .25), (CALENA, .15), (GOTELE, .2)]), TEJA, False
+            tipo = T_PISOS if viv > 1 else T_CASA
         elif uso.startswith("1"):
             if viv <= 1:  # chalé o casa unifamiliar
-                mt, est, nave = eleccion(r, [(GOTELE, .45), (LADRILLO, .3), (CALENA, .15), (GRANITO, .1)]), TEJA, False
+                tipo = T_CASA
+                if anio < 1970:
+                    mt = eleccion(r, [(MAMPOSTERIA, .3), (GOTELE, .4), (LADRILLO_ROJO, .3)])
+                elif anio < 2000:
+                    mt = eleccion(r, [(LADRILLO, .4), (MONO_CREMA, .3), (GOTELE, .2), (GRANITO, .1)])
+                else:
+                    mt = eleccion(r, [(MONO_CREMA, .35), (MONO_GRIS, .25), (GOTELE, .25), (LADRILLO, .15)])
+                est, nave = TEJA, False
             else:  # bloque de pisos (el tejado se decide por la altura de cada parte)
-                mt, est, nave = eleccion(r, [(LADRILLO, .45), (GOTELE, .25), (TERRACOTA, .15), (HORMIGON, .1), (CALENA, .05)]), -1, False
+                tipo = T_PISOS
+                if anio < 1960:
+                    mt = eleccion(r, [(GOTELE, .4), (MONO_SALMON, .3), (LADRILLO_ROJO, .3)])
+                elif anio < 1986:
+                    mt = eleccion(r, [(LADRILLO_ROJO, .5), (LADRILLO, .3), (MONO_SALMON, .2)])
+                elif anio < 2006:
+                    mt = eleccion(r, [(LADRILLO, .45), (MONO_CREMA, .3), (MONO_SALMON, .25)])
+                else:
+                    mt = eleccion(r, [(MONO_CREMA, .3), (MONO_GRIS, .3), (GOTELE, .2), (HORMIGON, .1), (CRISTAL, .1)])
+                est, nave = -1, False
         elif uso.startswith("3"):
-            mt, est, nave = INDUS, PLANO, True
+            mt, est, nave, tipo = CHAPA, PLANO, True, T_NAVE
         elif uso.startswith("2"):
-            mt, est, nave = eleccion(r, [(LADRILLO, .6), (MADERA, .4)]), TEJA, True
+            mt, est, nave, tipo = eleccion(r, [(LADRILLO, .6), (MADERA, .4)]), TEJA, True, T_NAVE
         elif uso.startswith("4_1"):
-            mt, est, nave = eleccion(r, [(CRISTAL, .5), (HORMIGON, .3), (LADRILLO, .2)]), PLANO, False
+            mt, est, nave = eleccion(r, [(CRISTAL, .45), (HORMIGON, .25), (MONO_GRIS, .3)]), PLANO, False
         elif uso.startswith("4_2"):
-            mt, est, nave = eleccion(r, [(HORMIGON, .6), (LADRILLO, .4)]), PLANO, True
+            mt, est, nave, tipo = eleccion(r, [(CHAPA, .45), (HORMIGON, .3), (MONO_GRIS, .25)]), PLANO, True, T_COMERCIO
         else:
-            mt, est, nave = eleccion(r, [(LADRILLO, .5), (HORMIGON, .35), (GOTELE, .15)]), PLANO, False
+            mt, est, nave = eleccion(r, [(LADRILLO, .4), (HORMIGON, .3), (MONO_CREMA, .3)]), PLANO, False
         if (e.get("estado") or "").lower() in ("ruin", "ruina"):
             mt, est = LADRILLO, PLANO
-        bid = nuevo_id(4, mt, max(est, 0), nave)
+        bid = nuevo_id(4, mt, max(est, 0), nave, tipo=tipo)
         uso_de[bid] = est
         USO_BID[bid] = uso
         ref_bid[(e.get("id") or "")[:14]] = bid
@@ -700,7 +873,8 @@ for el in edificios:
         if especial:  # el Catastro no sabe que es una iglesia: se sube su altura y se hace de granito
             for bid in set(debajo[debajo > 0].tolist()):
                 p_alto[bid] = max(p_alto[bid], a)
-                p_mat[bid] = mat_ | (estilo << 4) | (int(nave) << 6)
+                p_mat[bid] = (SILLAR if mat_ == GRANITO else mat_) | (estilo << 4) | (int(nave) << 6)
+                p_tipo[bid] = T_MONUMENTO
         continue
     pintar(ids, m, nuevo_id(a, mat_, estilo, nave), solo=(ids == 0) if CATASTRO else None)
     n_osm += 1
@@ -726,8 +900,10 @@ print("Edificios de OpenStreetMap añadidos: %d" % n_osm, flush=True)
 p_alto = np.array(p_alto, np.int32)
 p_mat = np.array(p_mat, np.int32)
 p_padre = np.array(p_padre, np.int32)
+p_tipo = np.array(p_tipo, np.int32)
 hay = ids > 0
 suelo[hay] = EDIFICIO
+obj[hay & np.isin(obj & 15, [MURO, VALLA, SETO, GUARDARRAIL, SEMAFORO, PARADA, FAROLA, ARBOL, BANCO])] = 0
 alto = np.where(hay, p_alto[ids], 0).astype(np.int32)
 mat = np.where(hay, p_mat[ids], 0).astype(np.int32)
 es_m = suelo == MURALLA
@@ -742,19 +918,12 @@ cuentas = np.bincount(grupo.ravel())
 base = sumas / np.maximum(cuentas, 1)
 elev = np.where(hay, base[grupo], DEM)
 elev[suelo == AGUA] -= 1.0
-ALT = np.clip(np.round(elev - emin), 0, 255).astype(np.uint8)
+medios = np.clip(np.floor((elev - emin) * 2 + 0.5), 0, 511).astype(np.int32)
+ALT = (medios // 2).astype(np.uint8)
+MEDIO = ((medios & 1) == 1) & ~hay & (suelo != AGUA)
+del medios
 print("Relieve: %.0f m (y=62) a %.0f m" % (emin, emin + int(ALT.max())), flush=True)
 
-
-def vecino(a, d, relleno=0):
-    dz, dx = ((-1, 0), (0, 1), (1, 0), (0, -1))[d]
-    out = np.full_like(a, relleno)
-    zs = slice(max(0, -dz), a.shape[0] - max(0, dz))
-    zd = slice(max(0, dz), a.shape[0] - max(0, -dz))
-    xs = slice(max(0, -dx), a.shape[1] - max(0, dx))
-    xd = slice(max(0, dx), a.shape[1] - max(0, -dx))
-    out[zs, xs] = a[zd, xd]
-    return out
 
 
 borde = np.zeros((AL, AN), bool)
@@ -766,12 +935,37 @@ mat |= (borde.astype(np.int32) << 7)
 estilo_teja = hay & (((mat >> 4) & 3) == TEJA)
 dist = ndimage.distance_transform_cdt(hay & ~borde, metric="chessboard")
 tejado = np.where(estilo_teja, np.minimum((dist + 1) // 2, 4), 0).astype(np.uint8)
+dist8 = np.minimum(dist, 255).astype(np.uint8)
 del dist
+# tejados de verdad: en cada escalón va una teja en escalera mirando hacia donde sube el tejado
+nivel = np.where(estilo_teja, tejado.astype(np.int16), -1)
+sube = np.full((AL, AN), -1, np.int8)
+for d in range(4):
+    nv = vecino(nivel, d, -1)
+    mismo = vecino(ids, d, -1) == ids
+    sube[(sube < 0) & estilo_teja & mismo & (nv > nivel)] = d
+tejado |= np.where(sube >= 0, (0x40 | (np.maximum(sube, 0).astype(np.uint8) << 4)), 0).astype(np.uint8)
+del nivel, sube
+# fachadas: hacia dónde da cada pared y si da a la calle
+CALLE_FACHADA = np.isin(suelo, [ACERA, BORDILLO, EMPEDRADO, PLAZA, CALLE, LINEA, CEBRA, APARC])
+fachada_dir = np.zeros((AL, AN), np.uint8)
+a_calle = np.zeros((AL, AN), bool)
+for d in range(4):
+    sale = hay & (vecino(ids, d, -1) != ids) & (vecino(ids, d, -1) <= 0)
+    da = sale & vecino(CALLE_FACHADA, d, False)
+    fachada_dir[sale & ~a_calle] = d
+    fachada_dir[da] = d
+    a_calle |= da
+tipo_c = np.where(hay, p_tipo[ids], 0)
+plantas_c = np.where(hay, p_alto[ids], 0)
+comercial = a_calle & (((tipo_c == T_PISOS) & (plantas_c >= 10)) | (tipo_c == T_COMERCIO))
+del tipo_c, plantas_c
 
 # ---------------------------------------------------------------- puertas y escaleras
 CALLEJERO = np.isin(suelo, [ACERA, EMPEDRADO, PLAZA, CALLE, PATIO, APARC, CAMPO, PARQUE, TIERRA, ESCALONES, LINEA, BICI])
 PREFERIDO = np.isin(suelo, [ACERA, EMPEDRADO, PLAZA])
 objetos = ndimage.find_objects(ids)
+chimenea = np.zeros((AL, AN), bool)
 n_puertas = n_escaleras = 0
 for i, sl in enumerate(objetos):
     if sl is None:
@@ -796,6 +990,11 @@ for i, sl in enumerate(objetos):
         valor = (2 if puntos_pref.any() else 1, len(cand))
         if mejor is None or valor > mejor[0]:
             mejor = (valor, c, d)
+    if ((p_mat[bid] >> 4) & 3) == TEJA and p_tipo[bid] in (T_CASA, T_PISOS) and m.sum() >= 30:
+        dd = np.where(m, dist8[zs, xs], 0)
+        cz, cx = np.unravel_index(int(dd.argmax()), dd.shape)
+        if dd[cz, cx] >= 2:
+            chimenea[zs.start + cz, xs.start + cx] = True
     if mejor is not None:
         _, (cz, cx), d = mejor
         obj[zs.start + cz, xs.start + cx] = PUERTA | (d << 4)
@@ -1021,6 +1220,8 @@ alto8 = np.clip(alto, 0, 255).astype(np.uint8)
 tun_v = np.where(tunel_m == -5.0, ALT.astype(np.int32) + 1, np.clip(np.round(tunel_m - emin) + 1, 1, 255)) * (tunel_m != 0)
 tun_v = tun_v.astype(np.uint8)
 pue_v = (np.clip(np.round(puente_m - emin) + 1, 1, 255) * (puente_m != 0)).astype(np.uint8)
+banderas = (MEDIO.astype(np.uint8) | (np.where(hay, fachada_dir, dsuelo).astype(np.uint8) << 1) | (a_calle.astype(np.uint8) << 3)
+            | (comercial.astype(np.uint8) << 4) | (chimenea.astype(np.uint8) << 5))
 mat8 = (mat & 255).astype(np.uint8)
 total = 0
 for ti in range(AL // TESELA):
@@ -1033,13 +1234,13 @@ for ti in range(AL // TESELA):
         delta[:, 1:] = e[:, 1:] - e[:, :-1]
         cuerpo = b"".join(a.tobytes() for a in (
             (delta & 255).astype(np.uint8), suelo[zs, xs], alto8[zs, xs], mat8[zs, xs], tejado[zs, xs], obj[zs, xs],
-            tun_v[zs, xs], tunel_t[zs, xs], pue_v[zs, xs], puente_t[zs, xs]))
+            tun_v[zs, xs], tunel_t[zs, xs], pue_v[zs, xs], puente_t[zs, xs], banderas[zs, xs]))
         datos = gzip.compress(cuerpo, 9)
         total += len(datos)
         with open(os.path.join(SALIDA, "t_%d_%d.bin" % (X0 // TESELA + tj, Z0 // TESELA + ti)), "wb") as f:
             f.write(datos)
 with open(os.path.join(SALIDA, "info.txt"), "w") as f:
-    f.write("%d %d %d %d %d 10\n" % (X0, Z0, AN, AL, int(round(emin))))
+    f.write("%d %d %d %d %d 11\n" % (X0, Z0, AN, AL, int(round(emin))))
 print("Teselas: %d · %.1f MB" % ((AL // TESELA) * (AN // TESELA), total / 1e6), flush=True)
 
 # ---------------------------------------------------------------- vista previa
@@ -1049,24 +1250,33 @@ COLOR = {CAMPO: (122, 160, 80), CALLE: (60, 60, 64), ACERA: (170, 170, 165), EMP
          DEPORTE: (60, 170, 80), MURALLA: (120, 70, 40), EDIFICIO: (200, 120, 90), INDUSTRIAL: (130, 130, 140),
          PATIO: (185, 185, 185), LINEA: (240, 240, 240), CEMENTERIO: (100, 130, 90), BICI: (160, 60, 60),
          ESCALONES: (160, 150, 140), MATORRAL: (100, 140, 70), ROCA: (140, 140, 140), PISTA: (180, 90, 60)}
+COLOR.update({LINEA_CONT: (240, 240, 240), BORDILLO: (120, 120, 118), 24: (250, 250, 250)})
 paleta = np.zeros((256, 3), np.uint8)
 for k, c in COLOR.items():
     paleta[k] = c
-img = paleta[suelo].astype(np.float32)
-sombra = np.clip(0.55 + ALT.astype(np.float32) / max(1, ALT.max()) * 0.6, 0, 1.2)[..., None]
-img *= sombra
-ed = hay[..., None]
-tono = np.clip(alto / 40.0, 0, 1)[..., None]
-img = np.where(ed, np.array([235, 210, 190]) * (1 - tono) + np.array([120, 70, 60]) * tono, img)
-img = np.where(borde[..., None] & ed, img * 0.6, img)
-img[puente_m != 0] = (90, 90, 95)
-img[(tunel_m != 0) & ~hay] = img[(tunel_m != 0) & ~hay] * 0.5 + np.array([120, 0, 160]) * 0.5
-img[(obj & 15) == CARRIL] = (20, 20, 20)
-img[(obj & 15) == FAROLA] = (255, 230, 0)
-img[(obj & 15) == PUERTA] = (255, 0, 255)
-img = np.clip(img, 0, 255).astype(np.uint8)
-Image.fromarray(img).resize((AN // 2, AL // 2), Image.BILINEAR).save(VISTA)
-# recorte del casco histórico a escala real
+amax = max(1, int(ALT.max()))
+
+
+def pintar_vista(zs, xs):
+    img = paleta[suelo[zs, xs]].astype(np.float32)
+    img *= np.clip(0.55 + ALT[zs, xs].astype(np.float32) / amax * 0.6, 0, 1.2)[..., None]
+    ed = hay[zs, xs][..., None]
+    tono = np.clip(alto[zs, xs] / 40.0, 0, 1)[..., None]
+    img = np.where(ed, np.array([235, 210, 190]) * (1 - tono) + np.array([120, 70, 60]) * tono, img)
+    img = np.where(borde[zs, xs][..., None] & ed, img * 0.6, img)
+    img[puente_m[zs, xs] != 0] = (90, 90, 95)
+    o = obj[zs, xs] & 15
+    img[o == CARRIL] = (20, 20, 20)
+    img[o == FAROLA] = (255, 230, 0)
+    img[o == PUERTA] = (255, 0, 255)
+    img[(o == GUARDARRAIL) | (o == VALLA) | (o == MURO)] = (200, 30, 30)
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+pintar_vista(slice(0, AL, 4), slice(0, AN, 4)).save(VISTA)
 cx, cz = -X0, -Z0
-Image.fromarray(img[max(0, cz - 450):cz + 450, max(0, cx - 600):cx + 600]).save(VISTA.replace(".png", "_casco.png"))
+pintar_vista(slice(max(0, cz - 450), cz + 450), slice(max(0, cx - 600), cx + 600)).save(VISTA.replace(".png", "_casco.png"))
+ex, ez = a_bloque(-4.6795, 40.6615)  # Las Hervencias (Nissan y Mercadona)
+ex, ez = int(ex - X0), int(ez - Z0)
+pintar_vista(slice(max(0, ez - 450), ez + 450), slice(max(0, ex - 600), ex + 600)).save(VISTA.replace(".png", "_hervencias.png"))
 print("Vista previa guardada", flush=True)

@@ -306,6 +306,20 @@
   "guerramod:gotele_sucio",
   "guerramod:hormigon_agrietado",
   "guerramod:granito_musgo",
-  "guerramod:ladrillo_viejo"
+  "guerramod:ladrillo_viejo",
+  "guerramod:monocapa_crema",
+  "guerramod:monocapa_salmon",
+  "guerramod:monocapa_gris",
+  "guerramod:ladrillo_visto_rojo",
+  "guerramod:piedra_mamposteria",
+  "guerramod:granito_sillar",
+  "guerramod:zocalo_granito",
+  "guerramod:azotea",
+  "guerramod:chapa_nave",
+  "guerramod:chapa_cubierta",
+  "guerramod:teja_arabe_escalera",
+  "guerramod:teja_arabe_losa",
+  "guerramod:acera_losa",
+  "guerramod:adoquin_granito_losa"
  ]
 }

@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "item": "minecraft:glass_pane"
+  },
+  {
+   "item": "minecraft:spruce_slab"
+  }
+ ],
+ "result": {
+  "item": "guerramod:ventana_casco_antiguo",
+  "count": 2
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "guerramod:block/teja_arabe_losa"
+  },
+  "type=top": {
+   "model": "guerramod:block/teja_arabe_losa_top"
+  },
+  "type=double": {
+   "model": "guerramod:block/teja_arabe"
+  }
+ }
+}

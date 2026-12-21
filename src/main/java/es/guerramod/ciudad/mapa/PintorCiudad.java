@@ -46,6 +46,36 @@ public final class PintorCiudad {
         static final BlockState FAROLA_AVILA = Plano.mod("farola_fernandina", Blocks.LANTERN);
         static final BlockState FAROLA_MODERNA = Plano.mod("farola_moderna", Blocks.LANTERN);
         static final BlockState BANCO = Plano.mod("banco_publico", Blocks.SPRUCE_SLAB);
+        // carretera
+        static final BlockState ASFALTO_LOSA = Plano.mod("asfalto_losa", Blocks.SMOOTH_STONE_SLAB);
+        static final BlockState ACERA_LOSA = Plano.mod("acera_losa", Blocks.SMOOTH_STONE_SLAB);
+        static final BlockState ADOQUIN_LOSA = Plano.mod("adoquin_granito_losa", Blocks.STONE_BRICK_SLAB);
+        static final BlockState GRANITO_LOSA = Plano.mod("granito_avila_losa", Blocks.STONE_BRICK_SLAB);
+        static final BlockState GRES_LOSA = Plano.mod("gres_gris_losa", Blocks.SMOOTH_STONE_SLAB);
+        static final BlockState LINEA = Plano.mod("asfalto_linea", Blocks.WHITE_CONCRETE);
+        static final BlockState LINEA_CONT = Plano.mod("asfalto_linea_continua", Blocks.WHITE_CONCRETE);
+        static final BlockState CEBRA = Plano.mod("paso_cebra", Blocks.WHITE_CONCRETE);
+        static final BlockState BORDILLO = Plano.mod("bordillo", Blocks.SMOOTH_STONE);
+        static final BlockState SEMAFORO = Plano.mod("semaforo", Blocks.IRON_BARS);
+        static final BlockState MARQUESINA = Plano.mod("marquesina_bus", Blocks.IRON_BARS);
+        static final BlockState GUARDARRAIL = Plano.mod("guardarrail", Blocks.IRON_BARS);
+        // fachadas y tejados
+        static final BlockState MONO_CREMA = Plano.mod("monocapa_crema", Blocks.SMOOTH_SANDSTONE);
+        static final BlockState MONO_SALMON = Plano.mod("monocapa_salmon", Blocks.WHITE_TERRACOTTA);
+        static final BlockState MONO_GRIS = Plano.mod("monocapa_gris", Blocks.LIGHT_GRAY_CONCRETE);
+        static final BlockState LADRILLO_ROJO = Plano.mod("ladrillo_visto_rojo", Blocks.BRICKS);
+        static final BlockState MAMPOSTERIA = Plano.mod("piedra_mamposteria", Blocks.COBBLESTONE);
+        static final BlockState SILLAR = Plano.mod("granito_sillar", Blocks.STONE_BRICKS);
+        static final BlockState ZOCALO = Plano.mod("zocalo_granito", Blocks.POLISHED_ANDESITE);
+        static final BlockState AZOTEA = Plano.mod("azotea", Blocks.SMOOTH_STONE);
+        static final BlockState CHAPA = Plano.mod("chapa_nave", Blocks.LIGHT_GRAY_CONCRETE);
+        static final BlockState CHAPA_TECHO = Plano.mod("chapa_cubierta", Blocks.GRAY_CONCRETE);
+        static final BlockState VENTANA = Plano.mod("ventana_persiana", Blocks.GLASS);
+        static final BlockState VENTANA_MADERA = Plano.mod("ventana_casco_antiguo", Blocks.GLASS);
+        static final BlockState ESCAPARATE = Plano.mod("escaparate", Blocks.GLASS);
+        static final BlockState TOLDO = Plano.mod("toldo", Blocks.RED_CARPET);
+        static final BlockState TEJA_ESCALERA = Plano.mod("teja_arabe_escalera", Blocks.BRICK_STAIRS);
+        static final BlockState CHIMENEA = Plano.mod("chimenea", Blocks.BRICKS);
     }
 
     private static long hash(int x, int z, int sal) {
@@ -137,6 +167,10 @@ public final class PintorCiudad {
         BlockState sub = subsuelo(c.suelo);
         for (int y = desde; y < g; y++) set(l, p, x, y, z, y < g - 3 ? Blocks.STONE.defaultBlockState() : sub);
         set(l, p, x, g, z, superficie(c, x, z));
+        if (c.medio && c.obj == 0) { // media altura: la calle sube suave en vez de a escalones
+            BlockState lo = losa(c.suelo);
+            if (lo != null) set(l, p, x, g + 1, z, lo);
+        }
         if (c.suelo == Columna.AGUA) {
             set(l, p, x, g - 1, z, Blocks.WATER.defaultBlockState());
             set(l, p, x, g - 2, z, Blocks.SAND.defaultBlockState());
@@ -172,6 +206,33 @@ public final class PintorCiudad {
             }
             case Columna.BANCO -> set(l, p, x, g + 1, z, B.BANCO);
             case Columna.CARRIL -> carril(l, p, x, z, g, mapa);
+            case Columna.SEMAFORO -> {
+                for (int k = 1; k <= 2; k++) set(l, p, x, g + k, z, B.POSTE);
+                set(l, p, x, g + 3, z, orientar(B.SEMAFORO, c.dir));
+            }
+            case Columna.PARADA -> {
+                BlockState m = orientar(B.MARQUESINA, c.dir);
+                if (m.hasProperty(es.guerramod.bloques.hogar.MuebleAltoBlock.HALF)) {
+                    set(l, p, x, g + 1, z, m.setValue(es.guerramod.bloques.hogar.MuebleAltoBlock.HALF, DoubleBlockHalf.LOWER));
+                    set(l, p, x, g + 2, z, m.setValue(es.guerramod.bloques.hogar.MuebleAltoBlock.HALF, DoubleBlockHalf.UPPER));
+                } else {
+                    set(l, p, x, g + 1, z, m);
+                }
+            }
+            case Columna.GUARDARRAIL -> set(l, p, x, g + 1, z, orientar(B.GUARDARRAIL, c.dir));
+            case Columna.MURO -> {
+                BlockState m = dado(x >> 4, z >> 4, 50, 3) == 0 ? B.LADRILLO : B.MAMPOSTERIA;
+                set(l, p, x, g + 1, z, m);
+                set(l, p, x, g + 2, z, m);
+            }
+            case Columna.VALLA -> {
+                set(l, p, x, g + 1, z, Blocks.IRON_BARS.defaultBlockState());
+                set(l, p, x, g + 2, z, Blocks.IRON_BARS.defaultBlockState());
+            }
+            case Columna.SETO -> {
+                set(l, p, x, g + 1, z, hoja(Blocks.OAK_LEAVES));
+                set(l, p, x, g + 2, z, hoja(Blocks.OAK_LEAVES));
+            }
             case Columna.CATENARIA -> {
                 for (int k = 1; k <= 7; k++) set(l, p, x, g + k, z, Blocks.IRON_BARS.defaultBlockState());
                 set(l, p, x, g + 8, z, Blocks.CHAIN.defaultBlockState());
@@ -296,8 +357,11 @@ public final class PintorCiudad {
     private static BlockState superficie(Columna c, int x, int z) {
         return switch (c.suelo) {
             case Columna.CALLE -> B.ASFALTO;
-            case Columna.LINEA -> c.moderna || ((x + z) >> 2 & 1) == 0 ? Blocks.WHITE_CONCRETE.defaultBlockState() : B.ASFALTO;
-            case Columna.CEBRA -> Blocks.WHITE_CONCRETE.defaultBlockState();
+            case Columna.LINEA -> c.moderna ? Blocks.WHITE_CONCRETE.defaultBlockState()
+                    : Math.floorMod(c.dirF == 0 ? z : x, 6) < 3 ? orientar(B.LINEA, c.dirF == 0 ? 0 : 1) : B.ASFALTO;
+            case Columna.LINEA_CONT -> orientar(B.LINEA_CONT, c.dirF == 0 ? 0 : 1);
+            case Columna.CEBRA -> c.moderna ? Blocks.WHITE_CONCRETE.defaultBlockState() : orientar(B.CEBRA, c.dirF == 0 ? 0 : 1);
+            case Columna.BORDILLO -> orientar(B.BORDILLO, c.dirF);
             case Columna.ACERA -> B.ACERA;
             case Columna.EMPEDRADO -> B.ADOQUIN;
             case Columna.PLAZA, Columna.ESCALONES -> B.GRANITO;
@@ -317,8 +381,35 @@ public final class PintorCiudad {
         };
     }
 
+    /** Gira un bloque orientable del mod (0 = norte, 1 = este, 2 = sur, 3 = oeste). */
+    private static BlockState orientar(BlockState s, int dir) {
+        if (s.hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)) {
+            return s.setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, DIRS[dir & 3]);
+        }
+        return s;
+    }
+
+    /** Losa para la media altura de las calles en cuesta (null = en este suelo no se pone). */
+    private static BlockState losa(int suelo) {
+        return switch (suelo) {
+            case Columna.CALLE, Columna.LINEA, Columna.LINEA_CONT, Columna.CEBRA, Columna.APARCAMIENTO -> B.ASFALTO_LOSA;
+            case Columna.ACERA, Columna.BORDILLO -> B.ACERA_LOSA;
+            case Columna.EMPEDRADO -> B.ADOQUIN_LOSA;
+            case Columna.PLAZA, Columna.ESCALONES -> B.GRANITO_LOSA;
+            case Columna.PATIO -> B.GRES_LOSA;
+            default -> null;
+        };
+    }
+
     private static BlockState muro(int mat) {
         return switch (mat) {
+            case Columna.MONO_CREMA -> B.MONO_CREMA;
+            case Columna.MONO_SALMON -> B.MONO_SALMON;
+            case Columna.MONO_GRIS -> B.MONO_GRIS;
+            case Columna.LADRILLO_ROJO -> B.LADRILLO_ROJO;
+            case Columna.MAMPOSTERIA -> B.MAMPOSTERIA;
+            case Columna.SILLAR -> B.SILLAR;
+            case Columna.CHAPA -> B.CHAPA;
             case Columna.GRANITO -> B.GRANITO;
             case Columna.LADRILLO -> B.LADRILLO;
             case Columna.GOTELE -> B.GOTELE;
@@ -331,24 +422,44 @@ public final class PintorCiudad {
         };
     }
 
+    private static boolean viejo(int mat) {
+        return mat == Columna.GRANITO || mat == Columna.SILLAR || mat == Columna.MAMPOSTERIA || mat == Columna.CALENA;
+    }
+
+    private static boolean dentro(ChunkPos cp, int x, int z) {
+        return x >= cp.getMinBlockX() && x <= cp.getMaxBlockX() && z >= cp.getMinBlockZ() && z <= cp.getMaxBlockZ();
+    }
+
     private static void edificio(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int z, int g, Columna c, Mapa mapa, ChunkPos cp) {
         int a = c.alto;
+        boolean nave = c.mat == Columna.INDUS || c.mat == Columna.CHAPA;
         BlockState muro = muro(c.mat);
-        BlockState suelo = c.mat == Columna.INDUS || c.mat == Columna.HORMIGON ? B.GRES : B.PARQUET;
+        BlockState suelo = nave || c.mat == Columna.HORMIGON ? B.GRES : B.PARQUET;
         BlockState vidrio = c.mat == Columna.CRISTAL ? Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState() : Blocks.GLASS.defaultBlockState();
+        BlockState ventana = c.moderna || nave ? vidrio : viejo(c.mat) ? B.VENTANA_MADERA : B.VENTANA;
         boolean luz = Math.floorMod(x, 5) == 2 && Math.floorMod(z, 5) == 2;
-        boolean ventanaAqui = c.mat == Columna.GRANITO ? Math.floorMod(x + z, 4) == 1 : Math.floorMod(x + z, 3) != 0;
+        boolean ventanaAqui = viejo(c.mat) ? Math.floorMod(x + z, 4) == 1 : Math.floorMod(x + z, 3) != 0;
+        Direction fuera = DIRS[c.dirF];
+        int fx = x + fuera.getStepX(), fz = z + fuera.getStepZ();
+        boolean puedeFuera = c.borde && !c.moderna && dentro(cp, fx, fz);
+        // balcones en las fachadas que dan a la calle de los bloques de pisos
+        boolean balcon = puedeFuera && c.aCalle && !c.nave && !nave && a >= 10 && c.mat != Columna.CRISTAL
+                && Math.floorMod(x + z, 6) >= 1 && Math.floorMod(x + z, 6) <= 2;
+        boolean zocalo = c.borde && !c.moderna && !nave && c.mat != Columna.CRISTAL && c.mat != Columna.HORMIGON && !c.comercial;
         for (int k = 1; k <= a; k++) {
             BlockState s;
             if (c.borde) {
                 if (c.obj == Columna.PUERTA && k <= 2) s = puerta(k, c.dir, c.moderna);
                 else if (k == a) s = c.teja ? B.TEJA : muro;
+                else if (c.comercial && k <= 2) s = B.ESCAPARATE;
                 else if (c.mat == Columna.CRISTAL) s = k % 3 == 0 ? muro : vidrio;
-                else if (k % 3 == 2 && ventanaAqui && !c.nave) s = vidrio;
+                else if (balcon && k >= 4 && k % 3 != 0) s = vidrio; // puerta acristalada al balcón
+                else if (k % 3 == 2 && ventanaAqui && !c.nave) s = ventana;
                 else if (c.nave && k >= 3 && k < a - 1 && ventanaAqui && k % 4 != 0) s = vidrio;
+                else if (k == 1 && zocalo) s = B.ZOCALO;
                 else s = muro;
             } else {
-                if (k == a) s = c.teja ? B.TEJA : Blocks.SMOOTH_STONE.defaultBlockState();
+                if (k == a) s = c.teja ? B.TEJA : nave ? B.CHAPA_TECHO : B.AZOTEA;
                 else if (c.obj == Columna.ESCALERA) s = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, DIRS[c.dir]);
                 else if (!c.nave && k % 3 == 0) s = suelo;
                 else if (luz && (c.nave ? k == a - 1 : k % 3 == 2)) s = B.LED;
@@ -356,11 +467,35 @@ public final class PintorCiudad {
             }
             set(l, p, x, g + k, z, s);
         }
+        // balcones: losa y barandilla por fuera de cada planta
+        if (balcon) {
+            for (int k = 3; k < a - 1; k += 3) {
+                if (l.getBlockState(p.set(fx, g + k, fz)).isAir() && l.getBlockState(p.set(fx, g + k + 1, fz)).isAir()) {
+                    set(l, p, fx, g + k, fz, B.GRES_LOSA);
+                    set(l, p, fx, g + k + 1, fz, Blocks.IRON_BARS.defaultBlockState());
+                }
+            }
+        }
+        // toldos sobre los escaparates
+        if (c.comercial && puedeFuera && c.obj != Columna.PUERTA && Math.floorMod(x + z, 4) == 0
+                && l.getBlockState(p.set(fx, g + 3, fz)).isAir()) {
+            set(l, p, fx, g + 3, fz, orientar(B.TOLDO, (c.dirF + 2) & 3));
+        }
         if (c.obj == Columna.PUERTA && a >= 4) rotulo(l, p, x, z, g, c.dir, mapa.rotulo(x, z), cp);
+        int arriba = g + a;
         if (c.teja) {
             for (int j = 1; j <= c.tejado; j++) set(l, p, x, g + a + j, z, B.TEJA);
+            arriba = g + a + c.tejado;
+            if (c.escalon && !c.moderna) { // teja en escalera: el tejado sube suave hacia la cumbrera
+                set(l, p, x, arriba, z, B.TEJA_ESCALERA.hasProperty(net.minecraft.world.level.block.StairBlock.FACING)
+                        ? B.TEJA_ESCALERA.setValue(net.minecraft.world.level.block.StairBlock.FACING, DIRS[c.sube]) : B.TEJA);
+            }
         } else if (c.borde && a >= 4) {
             set(l, p, x, g + a + 1, z, muro);
+        }
+        if (c.chimenea) {
+            set(l, p, x, arriba + 1, z, B.LADRILLO);
+            set(l, p, x, arriba + 2, z, B.CHIMENEA);
         }
     }
 

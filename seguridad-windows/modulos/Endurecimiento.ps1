@@ -11,6 +11,8 @@
     Con -Restaurar se deshacen los cambios a partir de ese respaldo.
 .PARAMETER Nivel
     Basico, Recomendado o Estricto. Cada nivel incluye los anteriores. Por defecto, el de config.json.
+.PARAMETER Ids
+    Aplica solo estas medidas (identificadores del catálogo), sin tener en cuenta el nivel ni Excluir.
 .PARAMETER Simular
     Solo muestra lo que se cambiaría.
 .PARAMETER Restaurar
@@ -25,6 +27,7 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Basico', 'Recomendado', 'Estricto')][string]$Nivel,
+    [string[]]$Ids,
     [switch]$Simular,
     [switch]$Restaurar,
     [string]$Respaldo,
@@ -98,14 +101,21 @@ if ($Restaurar) {
 #  Aplicar
 # ---------------------------------------------------------------------------
 $limite = Get-OrdenNivel $Nivel
-$seleccion = @($catalogo | Where-Object { (Get-OrdenNivel $_.Nivel) -le $limite })
+if ($Ids) {
+    $seleccion = @($catalogo | Where-Object { $Ids -contains $_.Id })
+    $desconocidas = @($Ids | Where-Object { -not $porId.ContainsKey($_) })
+    if ($desconocidas.Count) { Write-Estado -Tipo Aviso -Texto "Identificadores desconocidos: $($desconocidas -join ', ')" }
+    $Nivel = 'Personalizado'
+} else {
+    $seleccion = @($catalogo | Where-Object { (Get-OrdenNivel $_.Nivel) -le $limite })
+}
 
 Write-Estado -Tipo Titulo -Texto "Endurecimiento - nivel $Nivel"
 Write-Estado 'Comprobando el estado actual...'
 
 $pendientes = New-Object System.Collections.Generic.List[object]
 foreach ($a in $seleccion) {
-    if ($cfg.Excluir -contains $a.Id) { Write-Estado -Tipo NoAplica -Texto "$($a.Descripcion) (excluida en config.json)"; continue }
+    if (-not $Ids -and $cfg.Excluir -contains $a.Id) { Write-Estado -Tipo NoAplica -Texto "$($a.Descripcion) (excluida en config.json)"; continue }
     $e = Test-AccionGuardian -Accion $a
     switch ($e) {
         'Cumple'   { Write-Estado -Tipo OK -Texto $a.Descripcion }

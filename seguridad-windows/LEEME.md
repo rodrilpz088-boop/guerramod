@@ -14,7 +14,7 @@ Usa lo que ya trae Windows (Defender, firewall, auditoría, registro de eventos)
 ## Cómo empezar
 
 1. Descarga la carpeta `seguridad-windows` en el PC.
-2. Haz doble clic en **`Iniciar.bat`** y acepta el aviso de permisos de administrador.
+2. Haz doble clic en **`GuardianGUI.bat`** (interfaz gráfica) o en **`Iniciar.bat`** (menú de consola) y acepta el aviso de permisos de administrador.
 3. Orden recomendado la primera vez:
    1. **Opción 1 – Auditoría**: mira tu nota de partida.
    2. **Opción 2 – Endurecer** con nivel *Recomendado*. Primero se muestra la lista de cambios y se pide confirmación.
@@ -35,6 +35,22 @@ powershell -ExecutionPolicy Bypass -File .\modulos\Tareas.ps1 -Instalar
 ```
 
 Informes, alertas y respaldos se guardan en `C:\ProgramData\GuardianSeguridad\` (carpetas `informes`, `registros` y `respaldos`).
+
+## Interfaz gráfica
+
+`GuardianGUI.bat` abre una ventana con barra lateral y seis secciones:
+
+| Sección | Qué ofrece |
+|---|---|
+| **Panel** | Nota de la última auditoría con los 3 problemas más importantes, estado del antivirus, firewall, protección permanente y alertas de las últimas 24 h, acciones rápidas y un consejo de seguridad |
+| **Auditoría** | Tabla con todos los resultados, filtro "solo problemas", buscador y enlace al informe HTML |
+| **Endurecer** | Todas las medidas con su estado. Marca las que quieras (o "marcar pendientes del nivel") y pulsa *Aplicar marcadas*. Abajo, el selector de respaldos para deshacer |
+| **Buscar malware** | Elige el tipo de examen y qué revisar. Al seleccionar un hallazgo ves ruta, comando y SHA-256, y puedes consultarlo en VirusTotal, abrir su carpeta o copiar la huella |
+| **Monitor y alertas** | Instalar, iniciar, detener o desinstalar la protección permanente, y la lista de alertas, que se refresca sola |
+| **Ajustes** | Todo `config.json` en un formulario, con botón para probar el webhook |
+
+Las tareas largas se ejecutan en segundo plano: la ventana no se congela, el panel **Actividad** muestra en directo lo que va haciendo y el botón **Cancelar** las detiene.
+La interfaz usa exactamente los mismos módulos que el menú de consola, así que los resultados son idénticos. Al instalar la protección permanente se crea además un acceso directo *Guardian de Seguridad* en el menú Inicio. Desde el menú de consola, la opción **G** también abre la interfaz.
 
 ## 1. Auditoría
 

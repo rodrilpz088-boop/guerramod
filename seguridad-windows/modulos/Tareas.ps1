@@ -25,6 +25,7 @@ $origen = Get-GuardianRaiz
 $destino = Join-Path $env:ProgramFiles 'GuardianSeguridad'
 $carpetaTareas = '\GuardianSeguridad\'
 $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+$accesoDirecto = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Guardian de Seguridad.lnk'
 
 function Get-UsuarioInteractivo {
     try {
@@ -50,6 +51,10 @@ if ($Desinstalar) {
         Write-Estado -Tipo OK -Texto "Eliminada la copia instalada en $destino"
     } elseif ($origen -eq $destino) {
         Write-Estado -Tipo Aviso -Texto "Estás ejecutando Guardián desde $destino; borra esa carpeta a mano cuando cierres esta ventana."
+    }
+    if (Test-Path -LiteralPath $accesoDirecto) {
+        Remove-Item -LiteralPath $accesoDirecto -Force
+        Write-Estado -Tipo OK -Texto 'Acceso directo del menú Inicio eliminado.'
     }
     Write-Estado "Los informes y registros se conservan en $(Join-Path $env:ProgramData 'GuardianSeguridad')."
     return
@@ -109,7 +114,23 @@ Register-ScheduledTask -TaskPath $carpetaTareas -TaskName 'Auditoria semanal' -A
     -Description 'Guardián de Seguridad: auditoría semanal con informe en ProgramData\GuardianSeguridad\informes.' -Force | Out-Null
 Write-Estado -Tipo OK -Texto 'Tarea "Auditoria semanal" registrada.'
 
-# 4. Arrancar el monitor ya
+# 4. Acceso directo a la interfaz gráfica en el menú Inicio
+$gui = Join-Path $destino 'GuardianGUI.ps1'
+if (Test-Path -LiteralPath $gui) {
+    try {
+        $sh = New-Object -ComObject WScript.Shell
+        $l = $sh.CreateShortcut($accesoDirecto)
+        $l.TargetPath = $ps
+        $l.Arguments = "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$gui`""
+        $l.WorkingDirectory = $destino
+        $l.IconLocation = "$env:SystemRoot\System32\imageres.dll,73"
+        $l.Description = 'Guardián de Seguridad para Windows'
+        $l.Save()
+        Write-Estado -Tipo OK -Texto 'Acceso directo "Guardian de Seguridad" creado en el menú Inicio.'
+    } catch { Write-Estado -Tipo Aviso -Texto "No se pudo crear el acceso directo: $($_.Exception.Message)" }
+}
+
+# 5. Arrancar el monitor ya
 try {
     Start-ScheduledTask -TaskPath $carpetaTareas -TaskName 'Monitor'
     Write-Estado -Tipo OK -Texto 'Monitor iniciado en segundo plano.'

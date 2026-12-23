@@ -66,6 +66,7 @@ do {
     Write-Host '   7. Deshacer el endurecimiento (restaurar respaldo)'
     Write-Host '   8. Desinstalar protección permanente'
     Write-Host '   9. Abrir carpeta de informes y alertas'
+    Write-Host '   G. Abrir la interfaz gráfica'
     Write-Host '   0. Salir'
     Write-Host ''
     $op = Read-Host '   Elige una opción'
@@ -113,5 +114,9 @@ do {
         '7' { Invoke-Modulo 'Endurecimiento.ps1' @{ Restaurar = $true } }
         '8' { Invoke-Modulo 'Tareas.ps1' @{ Desinstalar = $true } }
         '9' { Start-Process explorer.exe (Get-GuardianDatos) }
+        { $_ -in @('g', 'G') } {
+            Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') `
+                -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $PSScriptRoot 'GuardianGUI.ps1')`"")
+        }
     }
 } while ($op -ne '0')

@@ -217,6 +217,13 @@ $($filas.ToString())
 </tbody></table></body></html>
 "@
 [IO.File]::WriteAllText($ruta, $html, (New-Object Text.UTF8Encoding $true))
+[pscustomobject]@{
+    Fecha     = (Get-Date).ToString('o')
+    Equipo    = $env:COMPUTERNAME
+    Escaneo   = $Escaneo
+    Informe   = $ruta
+    Hallazgos = @($hallazgos)
+} | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath ($ruta -replace '\.html$', '.json') -Encoding UTF8
 Write-RegistroGuardian "Análisis completado: $($hallazgos.Count) hallazgos. Informe: $ruta"
 
 Write-Host ''
